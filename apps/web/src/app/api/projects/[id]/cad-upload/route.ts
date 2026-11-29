@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveOrgRules } from "@vectroq/shared-types";
-import { parseDxf, parseUnitChoice, type UnitChoice } from "@vectroq/cad-parser";
+import {
+  parseDxf,
+  parseUnitChoice,
+  type UnitChoice,
+} from "@vectroq/cad-parser";
+import { parseErrorResponse } from "@/lib/parse-error-response";
 import { Prisma, prisma } from "@vectroq/db";
 import { guard } from "@/lib/auth/guard";
 import { checkFileContent } from "@/lib/upload-guard";
@@ -26,13 +31,15 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   // Every upload stores up to 10 MB in blob storage, so it is rate limited per
   // user and per organisation (demo organisations are the abuse risk).
   const rlUser = await rateLimit(`cad-upload:user:${g.auth.user.id}`, 20, 3600);
-  if (!rlUser.ok) return tooMany(rlUser, "Too many drawing uploads. Try again later.");
+  if (!rlUser.ok)
+    return tooMany(rlUser, "Too many drawing uploads. Try again later.");
   const rlOrg = await rateLimit(
     `cad-upload:org:${g.auth.org.id}`,
     g.auth.org.isDemo ? 10 : 60,
     3600,
   );
-  if (!rlOrg.ok) return tooMany(rlOrg, "Too many drawing uploads. Try again later.");
+  if (!rlOrg.ok)
+    return tooMany(rlOrg, "Too many drawing uploads. Try again later.");
 
   const project = await prisma.project.findFirst({
     where: { id: projectId, organizationId: g.auth.org.id },
@@ -98,12 +105,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       confirmedUnit,
     });
   } catch (err) {
-    return NextResponse.json(
-      {
-        error: `Could not parse this DXF file: ${err instanceof Error ? err.message : "unknown error"}`,
-      },
-      { status: 422 },
-    );
+    return parseErrorResponse(err);
   }
   const { geometry, meta } = parsed;
   const unitState = buildUnitState(meta);
@@ -146,10 +148,15 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
         });
       } else {
         try {
-          row = await tx.cadFile.create({ data: { projectId, format: "dxf", ...data } });
+          row = await tx.cadFile.create({
+            data: { projectId, format: "dxf", ...data },
+          });
         } catch (err) {
           // Two first uploads raced; the other one won the unique projectId.
-          if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")
+          if (
+            err instanceof Prisma.PrismaClientKnownRequestError &&
+            err.code === "P2002"
+          )
             throw new CadFileRevisionConflict();
           throw err;
         }
@@ -162,7 +169,8 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     }));
   } catch (err) {
     await deleteCadDxf(dxfBlobKey); // the new blob never became referenced
-    if (err instanceof CadFileRevisionConflict) return revisionConflictResponse();
+    if (err instanceof CadFileRevisionConflict)
+      return revisionConflictResponse();
     throw err;
   }
   await deleteCadDxf(previousKey);
@@ -177,7 +185,11 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   });
 
   // The blob key is internal; the browser gets the unit decision instead.
-  const { dxfBlobKey: _key, unit: _unit, ...rest } = cadFile as typeof cadFile & {
+  const {
+    dxfBlobKey: _key,
+    unit: _unit,
+    ...rest
+  } = cadFile as typeof cadFile & {
     dxfBlobKey?: string | null;
     unit?: unknown;
   };

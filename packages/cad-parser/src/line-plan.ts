@@ -1,4 +1,11 @@
 import type { Room, RoomType, Wall } from "@vectroq/shared-types";
+import {
+  EPS,
+  key,
+  assertRoomGridWithinLimit,
+  resolveMaxRoomGridCells,
+  roomGridSize,
+} from "./room-grid";
 
 export interface Seg {
   x1: number;
@@ -11,9 +18,6 @@ export interface Label {
   y: number;
   text: string;
 }
-
-const EPS = 0.01; // ft
-const key = (n: number) => Math.round(n / EPS) * EPS;
 
 export function isAxisAligned(s: Seg): boolean {
   return Math.abs(s.x1 - s.x2) < EPS || Math.abs(s.y1 - s.y2) < EPS;
@@ -167,9 +171,21 @@ class UF {
  * cells are joined unless a wall lies on their shared edge. Cells connected to
  * the outside are not rooms. Each label is assigned to the room it sits in.
  * Returns [] if walls are not axis-aligned or do not close.
+ *
+ * Stage 3c-1a: when the grid would need more than `opts.maxCells` cells
+ * (default MAX_ROOM_GRID_CELLS) a RoomGridTooLargeError is thrown BEFORE any
+ * grid array is allocated. It is never replaced by an empty or partial result.
  */
-export function roomsFromWallSegments(segs: Seg[], labels: Label[]): Room[] {
+export function roomsFromWallSegments(
+  segs: Seg[],
+  labels: Label[],
+  opts: { maxCells?: number } = {},
+): Room[] {
   if (segs.length === 0 || !segs.every(isAxisAligned)) return [];
+  assertRoomGridWithinLimit(
+    roomGridSize(segs),
+    resolveMaxRoomGridCells(opts.maxCells),
+  );
   const xs = [...new Set(segs.flatMap((s) => [key(s.x1), key(s.x2)]))].sort(
     (a, b) => a - b,
   );
