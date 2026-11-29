@@ -127,6 +127,11 @@ export interface DxfToGeometryContext {
    * passes `!unit.needsConfirmation`.
    */
   unitTrusted?: boolean;
+  /**
+   * Stage 3c-1a. Hard limit on Mode B room-grid cells; above it parsing throws
+   * RoomGridTooLargeError. Defaults to MAX_ROOM_GRID_CELLS.
+   */
+  maxRoomGridCells?: number;
 }
 
 export interface GeometryDetailed {
@@ -246,6 +251,7 @@ export function dxfToGeometryDetailed(
           y: l.startPoint.y,
           text: l.text,
         })),
+        { maxCells: ctx.maxRoomGridCells },
       ),
       openings,
     };

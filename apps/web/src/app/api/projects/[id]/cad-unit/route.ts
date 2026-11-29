@@ -3,15 +3,12 @@
 // chosen unit; the browser never supplies geometry or unit state here.
 import { NextRequest, NextResponse } from "next/server";
 import { parseDxf, parseUnitChoice } from "@vectroq/cad-parser";
+import { parseErrorResponse } from "@/lib/parse-error-response";
 import { Prisma, prisma } from "@vectroq/db";
 import { resolveOrgRules } from "@vectroq/shared-types";
 import { guard } from "@/lib/auth/guard";
 import { audit } from "@/lib/audit";
-import {
-  buildUnitState,
-  publicUnitState,
-  readUnitState,
-} from "@/lib/cad-unit";
+import { buildUnitState, publicUnitState, readUnitState } from "@/lib/cad-unit";
 import { readCadDxf } from "@/lib/cad-dxf-store";
 import {
   parseRevision,
@@ -114,12 +111,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
       confirmedUnit,
     });
   } catch (err) {
-    return NextResponse.json(
-      {
-        error: `Could not parse this DXF file: ${err instanceof Error ? err.message : "unknown error"}`,
-      },
-      { status: 422 },
-    );
+    return parseErrorResponse(err);
   }
   const unitState = buildUnitState(parsed.meta);
 
@@ -158,7 +150,11 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     note: "Any saved BOQ was cleared",
   });
 
-  const { dxfBlobKey: _key, unit: _unit, ...rest } = updated as typeof updated & {
+  const {
+    dxfBlobKey: _key,
+    unit: _unit,
+    ...rest
+  } = updated as typeof updated & {
     dxfBlobKey?: string | null;
     unit?: unknown;
   };

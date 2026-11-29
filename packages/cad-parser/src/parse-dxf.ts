@@ -53,6 +53,11 @@ export interface ParseOptions {
    * over the header and over any suggestion, and is the unit used to convert.
    */
   confirmedUnit?: UnitChoice;
+  /**
+   * Hard limit on Mode B room-grid cells (default MAX_ROOM_GRID_CELLS). A plan
+   * above it makes parseDxf() throw RoomGridTooLargeError.
+   */
+  maxRoomGridCells?: number;
 }
 
 export interface ParseResult {
@@ -115,6 +120,7 @@ export function parseDxf(
     {
       report,
       unitTrusted: !unit.needsConfirmation,
+      maxRoomGridCells: opts.maxRoomGridCells,
     },
   );
 
