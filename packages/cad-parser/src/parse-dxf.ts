@@ -7,6 +7,7 @@ import type {
 import DxfParser from "dxf-parser";
 import { dxfToGeometryDetailed, type RawEntity } from "./dxf-to-geometry";
 import type { TopologyLedger } from "./topology";
+import type { RoomTopologyConfig, RoomTopologyResult } from "./room-topology";
 import { normalizeOrientation } from "./normalize-orientation";
 import { ParseReport } from "./report";
 import { resolveUnits, type UnitChoice } from "./units";
@@ -58,6 +59,14 @@ export interface ParseOptions {
    * above it makes parseDxf() throw RoomGridTooLargeError.
    */
   maxRoomGridCells?: number;
+  /**
+   * Stage 3c-1. Opt-in, default off. Detects Mode B rooms on a topology copy in
+   * which small unambiguous L/T endpoint gaps are closed. Requires a trusted
+   * unit. Never changes walls or openings. Not enabled by any production route.
+   */
+  junctionSnapping?: boolean;
+  /** Stage 3c-1 internal calibration/test hooks. */
+  roomTopology?: RoomTopologyConfig;
 }
 
 export interface ParseResult {
@@ -68,6 +77,8 @@ export interface ParseResult {
    * Undefined for Mode A, untrusted units, and plans with fewer than two usable wall lines.
    */
   topology?: TopologyLedger;
+  /** Stage 3c-1 planner result (in memory only). Defined only when junctionSnapping ran. */
+  roomTopology?: RoomTopologyResult;
 }
 
 /**
@@ -114,13 +125,15 @@ export function parseDxf(
     normalised.map((e) => scaleEntity(e, k)),
     report,
   );
-  const { geometry, topology } = dxfToGeometryDetailed(
+  const { geometry, topology, roomTopology } = dxfToGeometryDetailed(
     { entities: oriented },
     opts.construction,
     {
       report,
       unitTrusted: !unit.needsConfirmation,
       maxRoomGridCells: opts.maxRoomGridCells,
+      junctionSnapping: opts.junctionSnapping,
+      roomTopology: opts.roomTopology,
     },
   );
 
@@ -130,7 +143,12 @@ export function parseDxf(
   report.stat("openings", geometry.openings.length);
 
   const meta = report.toMeta(unit, { rotationRad });
-  return topology ? { geometry, meta, topology } : { geometry, meta };
+  return {
+    geometry,
+    meta,
+    ...(topology ? { topology } : {}),
+    ...(roomTopology ? { roomTopology } : {}),
+  };
 }
 
 /** Backward-compatible entry point. Unchanged signature and output. */

@@ -16,6 +16,11 @@ import { RawArc, swingFromArc } from "./door-swing";
 import { buildModeAEdgeWalls, buildModeAWalls } from "./mode-a-walls";
 import type { ParseReport } from "./report";
 import { analyzeEndpointTopology, type TopologyLedger } from "./topology";
+import {
+  planRoomTopology,
+  type RoomTopologyConfig,
+  type RoomTopologyResult,
+} from "./room-topology";
 
 // --- Layer conventions this parser expects the CAD file to follow ---
 // A client's actual drawings may use different layer names; treat these
@@ -132,6 +137,14 @@ export interface DxfToGeometryContext {
    * RoomGridTooLargeError. Defaults to MAX_ROOM_GRID_CELLS.
    */
   maxRoomGridCells?: number;
+  /**
+   * Stage 3c-1. Opt-in, default off. Only when exactly true AND unitTrusted is
+   * true does Mode B detect rooms on a topology copy in which small unambiguous
+   * L/T endpoint gaps are closed. Walls and openings never read that copy.
+   */
+  junctionSnapping?: boolean;
+  /** Stage 3c-1. Internal calibration/test hooks for junction snapping. */
+  roomTopology?: RoomTopologyConfig;
 }
 
 export interface GeometryDetailed {
@@ -142,6 +155,8 @@ export interface GeometryDetailed {
    * part of the geometry was built from it.
    */
   topology?: TopologyLedger;
+  /** Stage 3c-1. Defined only when junction snapping was requested and ran. */
+  roomTopology?: RoomTopologyResult;
 }
 
 /** Public entry point. Signature and output unchanged. */
@@ -241,18 +256,42 @@ export function dxfToGeometryDetailed(
         toOpening(l, i, "window", d.windowHeightFt, hostWalls, doorArcs),
       ),
     ];
+    const roomLabels = labels.map((l) => ({
+      x: l.startPoint.x,
+      y: l.startPoint.y,
+      text: l.text,
+    }));
+    if (ctx.junctionSnapping === true && ctx.unitTrusted === true) {
+      // Stage 3c-1 (opt-in): analyse first, then plan rooms on a topology copy.
+      // `walls` and `openings` above were built from wallSegs/legacySegs and are
+      // not affected; legacySegs is never mutated.
+      const topology = runTopologyDiagnostics(
+        legacySegs,
+        provenance,
+        ctx.report,
+        true,
+      );
+      const plan = planRoomTopology(
+        legacySegs,
+        roomLabels,
+        topology,
+        { unitTrusted: true },
+        { ...ctx.roomTopology, maxRoomGridCells: ctx.maxRoomGridCells },
+      );
+      reportRoomTopology(plan, ctx.report);
+      const geometry: Geometry = { walls, rooms: plan.rooms, openings };
+      return {
+        geometry,
+        ...(topology ? { topology } : {}),
+        roomTopology: plan,
+      };
+    }
     const geometry: Geometry = {
       walls,
       // Room detection is unchanged by Stage 3a: it reads the pre-merge segments.
-      rooms: roomsFromWallSegments(
-        legacySegs,
-        labels.map((l) => ({
-          x: l.startPoint.x,
-          y: l.startPoint.y,
-          text: l.text,
-        })),
-        { maxCells: ctx.maxRoomGridCells },
-      ),
+      rooms: roomsFromWallSegments(legacySegs, roomLabels, {
+        maxCells: ctx.maxRoomGridCells,
+      }),
       openings,
     };
     // Stage 3c-0: diagnostics only. Runs after everything above is built, on
@@ -322,6 +361,27 @@ export function dxfToGeometryDetailed(
   return { geometry: { walls, rooms, openings } };
 }
 
+function reportRoomTopology(plan: RoomTopologyResult, report?: ParseReport) {
+  if (!report) return;
+  if (plan.applied.length > 0) {
+    report.stat("roomJunctionsSnapped", plan.applied.length);
+    report.info(
+      "ROOM_JUNCTIONS_SNAPPED",
+      `${plan.applied.length} wall end(s) that nearly met another wall were treated as connected for ROOM DETECTION only. Walls, openings and wall quantities are unchanged.`,
+    );
+  }
+  if (plan.rolledBack.length > 0)
+    report.stat("roomJunctionSnapsRolledBack", plan.rolledBack.length);
+  if (
+    plan.status === "AS_DRAWN_OVER_BUDGET" ||
+    plan.status === "CANDIDATE_OVER_BUDGET" ||
+    plan.status === "FALLBACK_ITERATION_CAP" ||
+    plan.status === "FALLBACK_ATTRIBUTION" ||
+    plan.status === "FALLBACK_SHAPE"
+  )
+    report.stat("roomJunctionSnappingSkipped", 1);
+}
+
 /**
  * Runs the Stage 3c-0 analyzer and, when it found near-misses, adds ONE
  * aggregate info warning. Counts exclude satisfied endpoints and ordinary free
@@ -331,6 +391,8 @@ function runTopologyDiagnostics(
   legacySegs: Seg[],
   provenance: WallProvenance,
   report?: ParseReport,
+  /** True only when opt-in junction snapping will build the rooms (Stage 3c-1). */
+  roomsMayChange = false,
 ): TopologyLedger | undefined {
   const eligible = legacySegs.filter(
     (s) =>
@@ -353,7 +415,11 @@ function runTopologyDiagnostics(
   if (report && unique + ambiguous + reportOnly > 0) {
     report.info(
       "WALL_ENDPOINT_NEAR_MISSES",
-      `Wall ends that nearly meet another wall: ${unique} with one possible connection, ${ambiguous} ambiguous, ${reportOnly} report-only. Diagnostics only: no walls were moved or connected and room, opening and quantity results are unchanged.`,
+      `Wall ends that nearly meet another wall: ${unique} with one possible connection, ${ambiguous} ambiguous, ${reportOnly} report-only. ${
+        roomsMayChange
+          ? "These counts do not move or connect any physical wall and do not change openings. Junction snapping is enabled, so room detection may treat eligible small gaps as connected."
+          : "Diagnostics only: no walls were moved or connected and room, opening and quantity results are unchanged."
+      }`,
     );
   }
   return ledger;

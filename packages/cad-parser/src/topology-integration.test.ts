@@ -35,8 +35,15 @@ const GOLDEN = JSON.parse(
 };
 const NEW_CODE = "WALL_ENDPOINT_NEAR_MISSES";
 const jsonRound = <T>(x: T): T => JSON.parse(JSON.stringify(x));
-const withoutNewWarning = (meta: any) => ({
+// Stage 3c-1 bumped PARSER_VERSION on purpose. The golden files are NOT regenerated: the
+// recorded Stage 3b version string is the one permitted difference when comparing metadata.
+const BASELINE_PARSER_VERSION = "0.2.0-stage3b";
+const sameVersion = (meta: any) => ({
   ...meta,
+  parserVersion: BASELINE_PARSER_VERSION,
+});
+const withoutNewWarning = (meta: any) => ({
+  ...sameVersion(meta),
   warnings: meta.warnings.filter((w: any) => w.code !== NEW_CODE),
 });
 
@@ -119,7 +126,7 @@ describe("G. preservation against the Stage 3b golden baseline", () => {
       const r = parseDxfLike(c);
       expect(r.topology).toBeUndefined();
       expect(r.meta.warnings.some((w: any) => w.code === NEW_CODE)).toBe(false);
-      expect(jsonRound(r.meta)).toEqual(GOLDEN.cases[c.name].meta);
+      expect(jsonRound(sameVersion(r.meta))).toEqual(GOLDEN.cases[c.name].meta);
     }
   });
 
@@ -131,7 +138,7 @@ describe("G. preservation against the Stage 3b golden baseline", () => {
     for (const c of untrusted) {
       const r = parseDxfLike(c);
       expect(r.topology).toBeUndefined();
-      expect(jsonRound(r.meta)).toEqual(GOLDEN.cases[c.name].meta);
+      expect(jsonRound(sameVersion(r.meta))).toEqual(GOLDEN.cases[c.name].meta);
     }
     expect(spy.calls).toBe(0);
   });

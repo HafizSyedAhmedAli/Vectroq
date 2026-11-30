@@ -15,8 +15,11 @@ import type {
  *                 positions corrected) and Stage 3b (plans drawn rotated are
  *                 rotated upright before geometry is built; the applied angle is
  *                 ParseMeta.rotationRad).
+ * 0.3.0-stage3c1: Phase 2 Stage 3c-1 (opt-in, default-off Mode B junction
+ *                 snapping for ROOM DETECTION only, plus the Stage 3c-1a room-grid
+ *                 hard limit). With snapping off, output equals 0.2.0-stage3b.
  */
-export const PARSER_VERSION = "0.2.0-stage3b";
+export const PARSER_VERSION = "0.3.0-stage3c1";
 
 type EntityRef = ParseWarning["entity"];
 
