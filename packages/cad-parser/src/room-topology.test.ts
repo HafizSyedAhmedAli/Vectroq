@@ -92,7 +92,7 @@ describe("default off", () => {
     expect(a.roomTopology).toBeUndefined();
   });
   it("PARSER_VERSION was bumped for this behaviour change", () => {
-    expect(PARSER_VERSION).toBe("0.3.0-stage3c1");
+    expect(PARSER_VERSION).toBe("0.3.1-stage3c2a");
   });
 });
 

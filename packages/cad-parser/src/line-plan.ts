@@ -23,6 +23,55 @@ export function isAxisAligned(s: Seg): boolean {
   return Math.abs(s.x1 - s.x2) < EPS || Math.abs(s.y1 - s.y2) < EPS;
 }
 
+/**
+ * Stage 3c-2a: why one segment failed the Mode B axis gate. Diagnostic data
+ * only; it never changes what the gate decides (isAxisAligned does).
+ */
+export interface AxisRejection {
+  /** Index into the segment array that was analysed. */
+  index: number;
+  dxFt: number;
+  dyFt: number;
+  lengthFt: number;
+  /** Degrees from the nearest horizontal or vertical axis; NaN for non-finite coordinates. */
+  deviationDeg: number;
+  /** The absolute axis tolerance the gate applied (ft). */
+  toleranceFt: number;
+}
+
+export interface AxisAlignmentAnalysis {
+  aligned: boolean;
+  toleranceFt: number;
+  /** Every rejected segment, in input order. */
+  rejected: AxisRejection[];
+}
+
+/**
+ * The single place that decides which segments fail the axis gate. The gate
+ * itself is isAxisAligned (unchanged); this only adds the explanation.
+ */
+export function analyzeAxisAlignment(
+  segs: readonly Seg[],
+): AxisAlignmentAnalysis {
+  const rejected: AxisRejection[] = [];
+  segs.forEach((s, index) => {
+    if (isAxisAligned(s)) return;
+    const dx = s.x2 - s.x1;
+    const dy = s.y2 - s.y1;
+    const minD = Math.min(Math.abs(dx), Math.abs(dy));
+    const maxD = Math.max(Math.abs(dx), Math.abs(dy));
+    rejected.push({
+      index,
+      dxFt: dx,
+      dyFt: dy,
+      lengthFt: Math.hypot(dx, dy),
+      deviationDeg: (Math.atan2(minD, maxD) * 180) / Math.PI,
+      toleranceFt: EPS,
+    });
+  });
+  return { aligned: rejected.length === 0, toleranceFt: EPS, rejected };
+}
+
 export function dedupeSegments(segs: Seg[]): Seg[] {
   const seen = new Set<string>();
   const out: Seg[] = [];
@@ -181,7 +230,44 @@ export function roomsFromWallSegments(
   labels: Label[],
   opts: { maxCells?: number } = {},
 ): Room[] {
-  if (segs.length === 0 || !segs.every(isAxisAligned)) return [];
+  return detectRoomsFromWallSegments(segs, labels, opts).rooms;
+}
+
+/** Stage 3c-2a: how room detection ended, so a caller can tell a skip from "no rooms". */
+export type RoomDetection =
+  | { status: "DETECTED"; rooms: Room[] }
+  | { status: "NO_SEGMENTS"; rooms: [] }
+  | {
+      status: "NOT_AXIS_ALIGNED";
+      rooms: [];
+      axis: AxisAlignmentAnalysis;
+    };
+
+/**
+ * Same behaviour as roomsFromWallSegments (which wraps this), plus a typed
+ * reason when the axis gate returns no rooms. Throws RoomGridTooLargeError
+ * exactly as before.
+ */
+export function detectRoomsFromWallSegments(
+  segs: Seg[],
+  labels: Label[],
+  opts: { maxCells?: number } = {},
+): RoomDetection {
+  if (segs.length === 0) return { status: "NO_SEGMENTS", rooms: [] };
+  if (!segs.every(isAxisAligned))
+    return {
+      status: "NOT_AXIS_ALIGNED",
+      rooms: [],
+      axis: analyzeAxisAlignment(segs),
+    };
+  return { status: "DETECTED", rooms: gridRooms(segs, labels, opts) };
+}
+
+function gridRooms(
+  segs: Seg[],
+  labels: Label[],
+  opts: { maxCells?: number },
+): Room[] {
   assertRoomGridWithinLimit(
     roomGridSize(segs),
     resolveMaxRoomGridCells(opts.maxCells),

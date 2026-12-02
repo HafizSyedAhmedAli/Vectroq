@@ -7,7 +7,13 @@ import type {
   RoomType,
   Wall,
 } from "@vectroq/shared-types";
-import { roomsFromWallSegments, segmentsToWalls, type Seg } from "./line-plan";
+import {
+  analyzeAxisAlignment,
+  detectRoomsFromWallSegments,
+  segmentsToWalls,
+  type AxisAlignmentAnalysis,
+  type Seg,
+} from "./line-plan";
 import type { WallProvenance } from "./provenance";
 import { normalizeModeBSegments } from "./mode-b-walls";
 import { Point2D, distance, pointInPolygon, polygonArea } from "./polygon";
@@ -279,6 +285,11 @@ export function dxfToGeometryDetailed(
         { ...ctx.roomTopology, maxRoomGridCells: ctx.maxRoomGridCells },
       );
       reportRoomTopology(plan, ctx.report);
+      reportAxisRejection(
+        analyzeAxisAlignment(legacySegs),
+        provenance,
+        ctx.report,
+      );
       const geometry: Geometry = { walls, rooms: plan.rooms, openings };
       return {
         geometry,
@@ -286,12 +297,17 @@ export function dxfToGeometryDetailed(
         roomTopology: plan,
       };
     }
+    // Room detection is unchanged by Stage 3a: it reads the pre-merge segments.
+    const detection = detectRoomsFromWallSegments(legacySegs, roomLabels, {
+      maxCells: ctx.maxRoomGridCells,
+    });
+    // Stage 3c-2a: a skipped detection is reported (trusted units only; an
+    // unconfirmed unit makes a feet tolerance meaningless). Geometry is unchanged.
+    if (detection.status === "NOT_AXIS_ALIGNED" && ctx.unitTrusted === true)
+      reportAxisRejection(detection.axis, provenance, ctx.report);
     const geometry: Geometry = {
       walls,
-      // Room detection is unchanged by Stage 3a: it reads the pre-merge segments.
-      rooms: roomsFromWallSegments(legacySegs, roomLabels, {
-        maxCells: ctx.maxRoomGridCells,
-      }),
+      rooms: detection.rooms,
       openings,
     };
     // Stage 3c-0: diagnostics only. Runs after everything above is built, on
@@ -359,6 +375,56 @@ export function dxfToGeometryDetailed(
   ];
 
   return { geometry: { walls, rooms, openings } };
+}
+
+/** Offending segments named in the warning; the rest are counted. */
+export const MAX_AXIS_REJECTION_DETAILS = 3;
+
+const AXIS_FT = (n: number) =>
+  Number.isFinite(n) ? (Math.round(n * 1e4) / 1e4).toString() : "invalid";
+
+/**
+ * Stage 3c-2a: ONE aggregate warning when Mode B room detection was skipped
+ * because the axis gate rejected one or more wall segments. Silent otherwise.
+ * Deterministic: the worst offenders first (largest deviation, then lowest
+ * index), at most MAX_AXIS_REJECTION_DETAILS named.
+ */
+function reportAxisRejection(
+  axis: AxisAlignmentAnalysis,
+  provenance: WallProvenance,
+  report?: ParseReport,
+) {
+  if (!report || axis.aligned) return;
+  const order = [...axis.rejected].sort((a, b) => {
+    const da = Number.isFinite(a.deviationDeg) ? a.deviationDeg : Infinity;
+    const db = Number.isFinite(b.deviationDeg) ? b.deviationDeg : Infinity;
+    return db - da || a.index - b.index;
+  });
+  const named = order.slice(0, MAX_AXIS_REJECTION_DETAILS).map((r) => {
+    const raw = provenance.legacy[r.index]?.rawRep ?? -1;
+    const entity = raw >= 0 ? provenance.entityOfRaw[raw] : -1;
+    const who =
+      raw >= 0
+        ? `line-${raw}${entity >= 0 ? ` (DXF entity ${entity})` : ""}`
+        : `segment ${r.index}`;
+    return {
+      raw,
+      text: `${who}: dx ${AXIS_FT(r.dxFt)} ft, dy ${AXIS_FT(r.dyFt)} ft, length ${AXIS_FT(r.lengthFt)} ft, ${
+        Number.isFinite(r.deviationDeg)
+          ? `${(Math.round(r.deviationDeg * 1e4) / 1e4).toString()} degrees off axis`
+          : "invalid coordinates"
+      }`,
+    };
+  });
+  const more = axis.rejected.length - named.length;
+  report.stat("roomDetectionAxisRejectedSegments", axis.rejected.length);
+  report.warning(
+    "ROOM_DETECTION_SKIPPED_NOT_AXIS_ALIGNED",
+    `Room detection was skipped: ${axis.rejected.length} wall segment(s) are not axis-aligned (a segment must be within ${axis.toleranceFt} ft of horizontal or vertical). Detected rooms are empty, so room areas and room-derived quantities (floor area, wet and dry areas, bathroom count) may be missing or incomplete. Walls and openings are unaffected. Worst: ${named.map((n) => n.text).join("; ")}${more > 0 ? `; and ${more} more` : ""}.`,
+    named[0].raw >= 0
+      ? { kind: "wall", id: `line-${named[0].raw}` }
+      : undefined,
+  );
 }
 
 function reportRoomTopology(plan: RoomTopologyResult, report?: ParseReport) {

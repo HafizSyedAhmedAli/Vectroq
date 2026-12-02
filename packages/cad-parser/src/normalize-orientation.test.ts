@@ -167,8 +167,8 @@ describe("aligned-angle threshold (1e-6 rad)", () => {
 });
 
 describe("parser version", () => {
-  it("is 0.3.0-stage3c1 and is exposed through ParseMeta", () => {
-    expect(PARSER_VERSION).toBe("0.3.0-stage3c1");
+  it("is 0.3.1-stage3c2a and is exposed through ParseMeta", () => {
+    expect(PARSER_VERSION).toBe("0.3.1-stage3c2a");
     const dxf = [
       "0",
       "SECTION",
@@ -189,6 +189,6 @@ describe("parser version", () => {
       "0",
       "EOF",
     ].join("\n");
-    expect(parseDxf(dxf).meta.parserVersion).toBe("0.3.0-stage3c1");
+    expect(parseDxf(dxf).meta.parserVersion).toBe("0.3.1-stage3c2a");
   });
 });

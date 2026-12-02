@@ -34,6 +34,9 @@ const GOLDEN = JSON.parse(
   >;
 };
 const NEW_CODE = "WALL_ENDPOINT_NEAR_MISSES";
+// Stage 3c-2a: also a permitted addition, but only where Stage 3b left the plan unrotated
+// (ROTATION_UNCERTAIN) and the golden rooms are already empty; pinned by a test below.
+const AXIS_CODE = "ROOM_DETECTION_SKIPPED_NOT_AXIS_ALIGNED";
 const jsonRound = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 // Stage 3c-1 bumped PARSER_VERSION on purpose. The golden files are NOT regenerated: the
 // recorded Stage 3b version string is the one permitted difference when comparing metadata.
@@ -44,7 +47,14 @@ const sameVersion = (meta: any) => ({
 });
 const withoutNewWarning = (meta: any) => ({
   ...sameVersion(meta),
-  warnings: meta.warnings.filter((w: any) => w.code !== NEW_CODE),
+  warnings: meta.warnings.filter(
+    (w: any) => w.code !== NEW_CODE && w.code !== AXIS_CODE,
+  ),
+  stats: Object.fromEntries(
+    Object.entries(meta.stats).filter(
+      ([k]) => k !== "roomDetectionAxisRejectedSegments",
+    ),
+  ),
 });
 
 beforeEach(() => {
@@ -309,6 +319,20 @@ describe("H. integration and warnings", () => {
         GOLDEN.cases[c.name].meta.warnings.map((w: any) => w.code),
       );
     }
+  });
+
+  it("Stage 3c-2a: the axis warning appears only on plans whose golden rooms were already silently empty", () => {
+    const hits: string[] = [];
+    for (const c of goldenCorpus()) {
+      const r: any = c.run();
+      const codes = r.meta.warnings.map((w: any) => w.code);
+      if (!codes.includes(AXIS_CODE)) continue;
+      hits.push(c.name);
+      // never on a plan Stage 3b normalized, and never where rooms existed
+      expect(codes, c.name).toContain("ROTATION_UNCERTAIN");
+      expect(GOLDEN.cases[c.name].geometry.rooms, c.name).toEqual([]);
+    }
+    expect(hits).toEqual(["modeB-near-miss-rotated-17"]);
   });
 
   it("only the near-miss golden plans gain the warning; all other cases are untouched", () => {
