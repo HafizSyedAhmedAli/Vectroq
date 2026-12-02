@@ -18,8 +18,12 @@ import type {
  * 0.3.0-stage3c1: Phase 2 Stage 3c-1 (opt-in, default-off Mode B junction
  *                 snapping for ROOM DETECTION only, plus the Stage 3c-1a room-grid
  *                 hard limit). With snapping off, output equals 0.2.0-stage3b.
+ * 0.3.1-stage3c2a: Phase 2 Stage 3c-2a (diagnostic only): a Mode B plan whose room
+ *                 detection is skipped because a wall segment is not axis-aligned
+ *                 now carries ROOM_DETECTION_SKIPPED_NOT_AXIS_ALIGNED. No geometry
+ *                 changes.
  */
-export const PARSER_VERSION = "0.3.0-stage3c1";
+export const PARSER_VERSION = "0.3.1-stage3c2a";
 
 type EntityRef = ParseWarning["entity"];
 
