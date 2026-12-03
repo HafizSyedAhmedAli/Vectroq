@@ -1,5 +1,11 @@
 import type { Room, RoomType, Wall } from "@vectroq/shared-types";
 import {
+  classifyAxis,
+  findNarrowSpaces,
+  NEAR_AXIS_TOLERANCE_DEG,
+  type NarrowSpace,
+} from "./axis-gate";
+import {
   EPS,
   key,
   assertRoomGridWithinLimit,
@@ -25,51 +31,106 @@ export function isAxisAligned(s: Seg): boolean {
 
 /**
  * Stage 3c-2a: why one segment failed the Mode B axis gate. Diagnostic data
- * only; it never changes what the gate decides (isAxisAligned does).
+ * only; it never changes what the gate decides.
  */
 export interface AxisRejection {
   /** Index into the segment array that was analysed. */
   index: number;
+  /** "INVALID": a non-finite coordinate. "OFF_AXIS": it failed the gate that was in force. */
+  kind: "INVALID" | "OFF_AXIS";
   dxFt: number;
   dyFt: number;
   lengthFt: number;
   /** Degrees from the nearest horizontal or vertical axis; NaN for non-finite coordinates. */
   deviationDeg: number;
-  /** The absolute axis tolerance the gate applied (ft). */
+  /** The absolute axis tolerance every gate applies (ft). */
   toleranceFt: number;
+}
+
+/** Stage 3c-2b: a segment the relaxed gate accepted although it is not within EPS of an axis. */
+export interface NearAxisSegment {
+  index: number;
+  axis: "H" | "V";
+  deviationDeg: number;
+  /** Perpendicular offset between the two ends (ft): the width of the barrier band. */
+  offsetFt: number;
+  lengthFt: number;
+}
+
+/**
+ * Stage 3c-2b follow-up: a room label that lies inside a near-axis wall's solid
+ * band. A band cell belongs to no room, so the label is handed to the one room
+ * that borders the band cell, or left unused when that is not unique.
+ */
+export interface LabelInBand {
+  text: string;
+  x: number;
+  y: number;
+  /** ASSIGNED: exactly one room borders the cell. UNRESOLVED: none or several do; the label is not used. */
+  outcome: "ASSIGNED" | "UNRESOLVED";
+  /** Distinct rooms bordering the band cell. */
+  candidates: number;
+}
+
+/** Diagnostics from a relaxed-gate detection run. Never changes a room. */
+export interface NearAxisNotes {
+  roomCount: number;
+  bandLabels: LabelInBand[];
+  narrowSpaces: NarrowSpace[];
 }
 
 export interface AxisAlignmentAnalysis {
   aligned: boolean;
   toleranceFt: number;
+  /** Set only when the relaxed (near-axis) gate was used. */
+  toleranceDeg?: number;
   /** Every rejected segment, in input order. */
   rejected: AxisRejection[];
+  /** Segments accepted only by the relaxed gate, in input order (empty for the strict gate). */
+  nearAxis: NearAxisSegment[];
 }
 
 /**
- * The single place that decides which segments fail the axis gate. The gate
- * itself is isAxisAligned (unchanged); this only adds the explanation.
+ * The single place that decides which segments fail the axis gate.
+ * Strict (default): the pre-3c-2b rule, isAxisAligned. Relaxed ({ nearAxis: true }):
+ * also accepts segments within NEAR_AXIS_TOLERANCE_DEG of an axis (classifyAxis).
  */
 export function analyzeAxisAlignment(
   segs: readonly Seg[],
+  opts: { nearAxis?: boolean } = {},
 ): AxisAlignmentAnalysis {
   const rejected: AxisRejection[] = [];
+  const nearAxis: NearAxisSegment[] = [];
   segs.forEach((s, index) => {
-    if (isAxisAligned(s)) return;
-    const dx = s.x2 - s.x1;
-    const dy = s.y2 - s.y1;
-    const minD = Math.min(Math.abs(dx), Math.abs(dy));
-    const maxD = Math.max(Math.abs(dx), Math.abs(dy));
+    const c = classifyAxis(s);
+    if (c.kind === "ALIGNED") return;
+    if (c.kind === "NEAR_AXIS" && opts.nearAxis) {
+      nearAxis.push({
+        index,
+        axis: c.axis!,
+        deviationDeg: c.deviationDeg,
+        offsetFt: c.offsetFt,
+        lengthFt: c.lengthFt,
+      });
+      return;
+    }
     rejected.push({
       index,
-      dxFt: dx,
-      dyFt: dy,
-      lengthFt: Math.hypot(dx, dy),
-      deviationDeg: (Math.atan2(minD, maxD) * 180) / Math.PI,
+      kind: c.kind === "INVALID" ? "INVALID" : "OFF_AXIS",
+      dxFt: c.dxFt,
+      dyFt: c.dyFt,
+      lengthFt: c.lengthFt,
+      deviationDeg: c.deviationDeg,
       toleranceFt: EPS,
     });
   });
-  return { aligned: rejected.length === 0, toleranceFt: EPS, rejected };
+  return {
+    aligned: rejected.length === 0,
+    toleranceFt: EPS,
+    ...(opts.nearAxis ? { toleranceDeg: NEAR_AXIS_TOLERANCE_DEG } : {}),
+    rejected,
+    nearAxis,
+  };
 }
 
 export function dedupeSegments(segs: Seg[]): Seg[] {
@@ -228,20 +289,38 @@ class UF {
 export function roomsFromWallSegments(
   segs: Seg[],
   labels: Label[],
-  opts: { maxCells?: number } = {},
+  opts: RoomDetectionOptions = {},
 ): Room[] {
   return detectRoomsFromWallSegments(segs, labels, opts).rooms;
 }
 
 /** Stage 3c-2a: how room detection ended, so a caller can tell a skip from "no rooms". */
 export type RoomDetection =
-  | { status: "DETECTED"; rooms: Room[] }
+  | {
+      status: "DETECTED";
+      rooms: Room[];
+      /** Stage 3c-2b: segments accepted only by the relaxed gate (empty unless opts.nearAxis). */
+      nearAxis: NearAxisSegment[];
+      /** Stage 3c-2b: diagnostics for the relaxed gate; empty lists for a strict-aligned plan. */
+      notes: NearAxisNotes;
+    }
   | { status: "NO_SEGMENTS"; rooms: [] }
   | {
       status: "NOT_AXIS_ALIGNED";
       rooms: [];
       axis: AxisAlignmentAnalysis;
     };
+
+export interface RoomDetectionOptions {
+  maxCells?: number;
+  /**
+   * Stage 3c-2b. Default false: the pre-3c-2b strict gate (every segment within
+   * 0.01 ft of an axis). True: also accept segments within NEAR_AXIS_TOLERANCE_DEG
+   * of an axis, represented in the grid as solid barrier bands. Geometry is never
+   * modified. Strictly aligned plans give identical results either way.
+   */
+  nearAxis?: boolean;
+}
 
 /**
  * Same behaviour as roomsFromWallSegments (which wraps this), plus a typed
@@ -251,22 +330,30 @@ export type RoomDetection =
 export function detectRoomsFromWallSegments(
   segs: Seg[],
   labels: Label[],
-  opts: { maxCells?: number } = {},
+  opts: RoomDetectionOptions = {},
 ): RoomDetection {
   if (segs.length === 0) return { status: "NO_SEGMENTS", rooms: [] };
-  if (!segs.every(isAxisAligned))
-    return {
-      status: "NOT_AXIS_ALIGNED",
-      rooms: [],
-      axis: analyzeAxisAlignment(segs),
-    };
-  return { status: "DETECTED", rooms: gridRooms(segs, labels, opts) };
+  const axis = analyzeAxisAlignment(segs, { nearAxis: opts.nearAxis === true });
+  if (!axis.aligned) return { status: "NOT_AXIS_ALIGNED", rooms: [], axis };
+  const bandLabels: LabelInBand[] = [];
+  const rooms = gridRooms(segs, labels, opts, bandLabels);
+  return {
+    status: "DETECTED",
+    rooms,
+    nearAxis: axis.nearAxis,
+    notes: {
+      roomCount: rooms.length,
+      bandLabels,
+      narrowSpaces: axis.nearAxis.length > 0 ? findNarrowSpaces(segs) : [],
+    },
+  };
 }
 
 function gridRooms(
   segs: Seg[],
   labels: Label[],
-  opts: { maxCells?: number },
+  opts: RoomDetectionOptions,
+  bandLabels: LabelInBand[] = [],
 ): Room[] {
   assertRoomGridWithinLimit(
     roomGridSize(segs),
@@ -292,8 +379,46 @@ function gridRooms(
   const blockedH = Array.from({ length: ys.length }, () =>
     new Array<boolean>(nx).fill(false),
   );
+  // Stage 3c-2b: solid[c] marks cells covered by a near-axis wall's barrier band.
+  // Allocated only when the relaxed gate is on, so the strict path is unchanged.
+  const solid = opts.nearAxis === true ? new Uint8Array(nx * ny) : undefined;
   for (const s of segs) {
-    if (Math.abs(s.x1 - s.x2) < EPS) {
+    const legacyV = Math.abs(s.x1 - s.x2) < EPS;
+    const legacyH = !legacyV && Math.abs(s.y1 - s.y2) < EPS;
+    if (solid && !legacyV && !legacyH) {
+      // Near-axis wall (the gate guarantees it is one). Direction-independent:
+      // both end lines are used, never "the first endpoint". The wall's two end
+      // grid lines bound a band of cells that is marked solid; cells in it are
+      // neither connected to a neighbour nor counted as a room. The band is a
+      // superset of the wall, so it can only close gaps, never open one, and it
+      // cannot become a room.
+      const vertical = classifyAxis(s).axis === "V";
+      if (vertical) {
+        const a1 = xs.indexOf(key(s.x1)),
+          a2 = xs.indexOf(key(s.x2));
+        const lo = Math.min(s.y1, s.y2),
+          hi = Math.max(s.y1, s.y2);
+        for (let j = 0; j < ny; j++)
+          if (ys[j] >= lo - EPS && ys[j + 1] <= hi + EPS) {
+            if (a1 === a2) blockedV[a1][j] = true;
+            else
+              for (let i = Math.min(a1, a2); i < Math.max(a1, a2); i++)
+                solid[cell(i, j)] = 1;
+          }
+      } else {
+        const b1 = ys.indexOf(key(s.y1)),
+          b2 = ys.indexOf(key(s.y2));
+        const lo = Math.min(s.x1, s.x2),
+          hi = Math.max(s.x1, s.x2);
+        for (let i = 0; i < nx; i++)
+          if (xs[i] >= lo - EPS && xs[i + 1] <= hi + EPS) {
+            if (b1 === b2) blockedH[b1][i] = true;
+            else
+              for (let j = Math.min(b1, b2); j < Math.max(b1, b2); j++)
+                solid[cell(i, j)] = 1;
+          }
+      }
+    } else if (legacyV) {
       const a = xs.indexOf(key(s.x1));
       const lo = Math.min(s.y1, s.y2),
         hi = Math.max(s.y1, s.y2);
@@ -307,14 +432,19 @@ function gridRooms(
         if (xs[i] >= lo - EPS && xs[i + 1] <= hi + EPS) blockedH[b][i] = true;
     }
   }
+  // Union two cells unless one is solid (a solid cell joins nothing).
+  const join = (a: number, b: number) => {
+    if (solid && (solid[a] || (b < nx * ny && solid[b]))) return;
+    uf.u(a, b);
+  };
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
       if (i + 1 < nx ? !blockedV[i + 1][j] : !blockedV[nx][j])
-        uf.u(cell(i, j), i + 1 < nx ? cell(i + 1, j) : OUT);
-      if (i === 0 && !blockedV[0][j]) uf.u(cell(0, j), OUT);
+        join(cell(i, j), i + 1 < nx ? cell(i + 1, j) : OUT);
+      if (i === 0 && !blockedV[0][j]) join(cell(0, j), OUT);
       if (j + 1 < ny ? !blockedH[j + 1][i] : !blockedH[ny][i])
-        uf.u(cell(i, j), j + 1 < ny ? cell(i, j + 1) : OUT);
-      if (j === 0 && !blockedH[0][i]) uf.u(cell(i, 0), OUT);
+        join(cell(i, j), j + 1 < ny ? cell(i, j + 1) : OUT);
+      if (j === 0 && !blockedH[0][i]) join(cell(i, 0), OUT);
     }
 
   // replace the `acc` declaration and the loop body
@@ -329,6 +459,7 @@ function gridRooms(
   >();
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {
+      if (solid && solid[cell(i, j)]) continue;
       const r = uf.f(cell(i, j));
       if (r === uf.f(OUT)) continue;
       const a = (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]);
@@ -351,7 +482,36 @@ function gridRooms(
     const i = lastAtOrBelow(xs, l.x);
     const j = lastAtOrBelow(ys, l.y);
     if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
-    const r = uf.f(cell(i, j));
+    let r = uf.f(cell(i, j));
+    if (solid && solid[cell(i, j)]) {
+      // The label sits in a near-axis wall's band, which belongs to no room.
+      // Use the room that borders the cell only when it is the single one;
+      // never guess between rooms, and say so when the label cannot be used.
+      const near = new Set<number>();
+      for (const [di, dj] of [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ]) {
+        const ni = i + di,
+          nj = j + dj;
+        if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) continue;
+        if (solid[cell(ni, nj)]) continue;
+        const nr = uf.f(cell(ni, nj));
+        if (acc.has(nr)) near.add(nr);
+      }
+      const unique = near.size === 1 ? [...near][0] : undefined;
+      bandLabels.push({
+        text: l.text,
+        x: l.x,
+        y: l.y,
+        outcome: unique === undefined ? "UNRESOLVED" : "ASSIGNED",
+        candidates: near.size,
+      });
+      if (unique === undefined) continue;
+      r = unique;
+    }
     if (acc.has(r) && !nameByRoot.has(r)) {
       nameByRoot.set(r, tidyName(l.text));
       posByRoot.set(r, { x: l.x, y: l.y });

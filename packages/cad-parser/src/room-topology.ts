@@ -658,8 +658,13 @@ export function planRoomTopology(
   config: RoomTopologyConfig = {},
 ): RoomTopologyResult {
   const cfg = resolveConfig(config);
+  // The as-drawn baseline must equal what the default (snapping-off) path detects,
+  // so it uses the same gate: near-axis walls are accepted only for trusted units.
+  // The snapping rules below stay strict (isAxisAligned): no snap is planned on a
+  // plan that contains a near-axis wall, and the baseline rooms are returned as is.
   const asDrawn = roomsFromWallSegments(legacySegs as Seg[], labels, {
     maxCells: cfg.hardLimit,
+    nearAxis: input.unitTrusted === true,
   });
   const drawnCells = roomGridSize(legacySegs).cells;
   const base = (
