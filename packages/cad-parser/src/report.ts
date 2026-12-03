@@ -22,8 +22,12 @@ import type {
  *                 detection is skipped because a wall segment is not axis-aligned
  *                 now carries ROOM_DETECTION_SKIPPED_NOT_AXIS_ALIGNED. No geometry
  *                 changes.
+ * 0.3.2-stage3c2b: Phase 2 Stage 3c-2b: Mode B room detection (trusted units) accepts
+ *                 walls within 0.25 degrees of horizontal/vertical instead of rejecting
+ *                 the whole plan beyond 0.01 ft; they act as barrier bands in the room
+ *                 grid. Strictly aligned plans and untrusted units are unchanged.
  */
-export const PARSER_VERSION = "0.3.1-stage3c2a";
+export const PARSER_VERSION = "0.3.2-stage3c2b";
 
 type EntityRef = ParseWarning["entity"];
 

@@ -31,7 +31,8 @@ const box = () => [
   W([20, 15], [0, 15]),
   W([0, 15], [0, 0]),
 ];
-const tilted = () => [...box(), W([10, 0], [10.0131, 15])];
+// 1.9 degrees off vertical: beyond the 3c-2b near-axis tolerance, so still rejected
+const tilted = () => [...box(), W([10, 0], [10.5, 15])];
 function run(
   entities: unknown[],
   ctx: { unitTrusted?: boolean; junctionSnapping?: boolean } = {
@@ -103,6 +104,7 @@ describe("analyzeAxisAlignment (the single calculation)", () => {
       aligned: true,
       toleranceFt: 0.01,
       rejected: [],
+      nearAxis: [],
     });
   });
 });
@@ -149,15 +151,15 @@ describe("warning behaviour in the pipeline", () => {
     expect(hits[0].entity).toEqual({ kind: "wall", id: "line-4" });
     expect(hits[0].message).toContain("Room detection was skipped");
     expect(hits[0].message).toContain("1 wall segment(s) are not axis-aligned");
-    expect(hits[0].message).toContain("within 0.01 ft");
+    expect(hits[0].message).toContain("within 0.25 degrees (or 0.01 ft)");
     expect(hits[0].message).toContain("floor area");
     expect(hits[0].message).toContain("line-4 (DXF entity 4)");
-    expect(hits[0].message).toContain("dx 0.0131 ft, dy 15 ft");
+    expect(hits[0].message).toContain("dx 0.5 ft, dy 15 ft");
     expect(meta.stats.roomDetectionAxisRejectedSegments).toBe(1);
   });
 
   it("3. several offenders: deterministic count, worst first, bounded details", () => {
-    const parts = [0.02, 0.5, 0.05, 0.3, 0.1, 0.2].map((dx, i) =>
+    const parts = [0.6, 3, 1, 2, 1.5, 0.8].map((dx, i) =>
       W([2 + i * 3, 0], [2 + i * 3 + dx, 15]),
     );
     const a = run([...box(), ...parts]);
@@ -167,9 +169,9 @@ describe("warning behaviour in the pipeline", () => {
     const msg = a.hits[0].message;
     expect(msg).toContain("6 wall segment(s) are not axis-aligned");
     expect(msg).toContain(`and ${6 - MAX_AXIS_REJECTION_DETAILS} more`);
-    // line-5 is dx 0.5 (worst), then line-7 dx 0.3, then line-9 dx 0.2
+    // line-5 is dx 3 (worst), then line-7 dx 2, then line-8 dx 1.5
     const named = [...msg.matchAll(/line-(\d+)/g)].map((m) => m[1]);
-    expect(named).toEqual(["5", "7", "9"]);
+    expect(named).toEqual(["5", "7", "8"]);
     expect(a.hits[0].entity).toEqual({ kind: "wall", id: "line-5" });
     expect(msg.length).toBeLessThan(900);
   });
@@ -337,7 +339,7 @@ describe("through parseDxf", () => {
         ...RECT,
         [
           [10, 0],
-          [10.0131, 15],
+          [10.5, 15],
         ],
       ]),
     );
@@ -348,7 +350,7 @@ describe("through parseDxf", () => {
       round.warnings.find((w: { code: string }) => w.code === CODE),
     ).toEqual(hit);
     expect(round.stats.roomDetectionAxisRejectedSegments).toBe(1);
-    expect(round.parserVersion).toBe("0.3.1-stage3c2a");
+    expect(round.parserVersion).toBe("0.3.2-stage3c2b");
     expect(r.geometry.rooms).toEqual([]);
   });
 
@@ -357,7 +359,7 @@ describe("through parseDxf", () => {
       ...RECT,
       [
         [10, 0],
-        [10.0131, 15],
+        [10.5, 15],
       ],
       [
         [5, 0],
@@ -374,7 +376,7 @@ describe("through parseDxf", () => {
         ...RECT,
         [
           [10, 0],
-          [10.0131, 15],
+          [10.5, 15],
         ],
       ],
       0,

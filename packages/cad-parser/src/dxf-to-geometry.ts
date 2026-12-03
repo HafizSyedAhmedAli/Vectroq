@@ -7,11 +7,13 @@ import type {
   RoomType,
   Wall,
 } from "@vectroq/shared-types";
+import { NEAR_AXIS_TOLERANCE_DEG } from "./axis-gate";
 import {
   analyzeAxisAlignment,
   detectRoomsFromWallSegments,
   segmentsToWalls,
   type AxisAlignmentAnalysis,
+  type NearAxisNotes,
   type Seg,
 } from "./line-plan";
 import type { WallProvenance } from "./provenance";
@@ -285,10 +287,22 @@ export function dxfToGeometryDetailed(
         { ...ctx.roomTopology, maxRoomGridCells: ctx.maxRoomGridCells },
       );
       reportRoomTopology(plan, ctx.report);
-      reportAxisRejection(
-        analyzeAxisAlignment(legacySegs),
+      const snapAxis = analyzeAxisAlignment(legacySegs, { nearAxis: true });
+      // The planner returns the as-drawn rooms for a near-axis plan (it never
+      // snaps one). Re-running the same detection gives the diagnostics; it
+      // cannot throw here because the planner already ran it with these limits.
+      const snapDetection =
+        snapAxis.aligned && snapAxis.nearAxis.length > 0
+          ? detectRoomsFromWallSegments(legacySegs, roomLabels, {
+              maxCells: ctx.maxRoomGridCells,
+              nearAxis: true,
+            })
+          : undefined;
+      reportAxisFindings(
+        snapAxis,
         provenance,
         ctx.report,
+        snapDetection?.status === "DETECTED" ? snapDetection.notes : undefined,
       );
       const geometry: Geometry = { walls, rooms: plan.rooms, openings };
       return {
@@ -298,13 +312,31 @@ export function dxfToGeometryDetailed(
       };
     }
     // Room detection is unchanged by Stage 3a: it reads the pre-merge segments.
+    const nearAxis = ctx.unitTrusted === true;
     const detection = detectRoomsFromWallSegments(legacySegs, roomLabels, {
       maxCells: ctx.maxRoomGridCells,
+      nearAxis,
     });
-    // Stage 3c-2a: a skipped detection is reported (trusted units only; an
-    // unconfirmed unit makes a feet tolerance meaningless). Geometry is unchanged.
-    if (detection.status === "NOT_AXIS_ALIGNED" && ctx.unitTrusted === true)
-      reportAxisRejection(detection.axis, provenance, ctx.report);
+    // Stage 3c-2a/2b: findings are reported for trusted units only (an unconfirmed
+    // unit leaves the plan on the pre-3c-2b strict gate, unchanged). Geometry is
+    // never modified by either.
+    if (nearAxis) {
+      if (detection.status === "NOT_AXIS_ALIGNED")
+        reportAxisFindings(detection.axis, provenance, ctx.report, undefined);
+      else if (detection.status === "DETECTED" && detection.nearAxis.length > 0)
+        reportAxisFindings(
+          {
+            aligned: true,
+            toleranceFt: 0.01,
+            toleranceDeg: NEAR_AXIS_TOLERANCE_DEG,
+            rejected: [],
+            nearAxis: detection.nearAxis,
+          },
+          provenance,
+          ctx.report,
+          detection.notes,
+        );
+    }
     const geometry: Geometry = {
       walls,
       rooms: detection.rooms,
@@ -383,48 +415,142 @@ export const MAX_AXIS_REJECTION_DETAILS = 3;
 const AXIS_FT = (n: number) =>
   Number.isFinite(n) ? (Math.round(n * 1e4) / 1e4).toString() : "invalid";
 
-/**
- * Stage 3c-2a: ONE aggregate warning when Mode B room detection was skipped
- * because the axis gate rejected one or more wall segments. Silent otherwise.
- * Deterministic: the worst offenders first (largest deviation, then lowest
- * index), at most MAX_AXIS_REJECTION_DETAILS named.
- */
-function reportAxisRejection(
-  axis: AxisAlignmentAnalysis,
-  provenance: WallProvenance,
-  report?: ParseReport,
-) {
-  if (!report || axis.aligned) return;
-  const order = [...axis.rejected].sort((a, b) => {
-    const da = Number.isFinite(a.deviationDeg) ? a.deviationDeg : Infinity;
-    const db = Number.isFinite(b.deviationDeg) ? b.deviationDeg : Infinity;
-    return db - da || a.index - b.index;
-  });
-  const named = order.slice(0, MAX_AXIS_REJECTION_DETAILS).map((r) => {
-    const raw = provenance.legacy[r.index]?.rawRep ?? -1;
-    const entity = raw >= 0 ? provenance.entityOfRaw[raw] : -1;
-    const who =
+const AXIS_DEG = (n: number) =>
+  Number.isFinite(n) ? (Math.round(n * 1e4) / 1e4).toString() : "invalid";
+
+/** "line-4 (DXF entity 4)" or "segment 7" when provenance is unavailable. */
+function axisWho(index: number, provenance: WallProvenance) {
+  const raw = provenance.legacy[index]?.rawRep ?? -1;
+  const entity = raw >= 0 ? provenance.entityOfRaw[raw] : -1;
+  return {
+    raw,
+    who:
       raw >= 0
         ? `line-${raw}${entity >= 0 ? ` (DXF entity ${entity})` : ""}`
-        : `segment ${r.index}`;
-    return {
-      raw,
-      text: `${who}: dx ${AXIS_FT(r.dxFt)} ft, dy ${AXIS_FT(r.dyFt)} ft, length ${AXIS_FT(r.lengthFt)} ft, ${
-        Number.isFinite(r.deviationDeg)
-          ? `${(Math.round(r.deviationDeg * 1e4) / 1e4).toString()} degrees off axis`
-          : "invalid coordinates"
-      }`,
-    };
-  });
-  const more = axis.rejected.length - named.length;
-  report.stat("roomDetectionAxisRejectedSegments", axis.rejected.length);
-  report.warning(
-    "ROOM_DETECTION_SKIPPED_NOT_AXIS_ALIGNED",
-    `Room detection was skipped: ${axis.rejected.length} wall segment(s) are not axis-aligned (a segment must be within ${axis.toleranceFt} ft of horizontal or vertical). Detected rooms are empty, so room areas and room-derived quantities (floor area, wet and dry areas, bathroom count) may be missing or incomplete. Walls and openings are unaffected. Worst: ${named.map((n) => n.text).join("; ")}${more > 0 ? `; and ${more} more` : ""}.`,
+        : `segment ${index}`,
+  };
+}
+
+/** Worst first (largest deviation, invalid first), then lowest index: deterministic. */
+function worstFirst<T extends { index: number; deviationDeg: number }>(
+  items: readonly T[],
+): T[] {
+  const dev = (n: number) => (Number.isFinite(n) ? n : Infinity);
+  return [...items].sort(
+    (a, b) => dev(b.deviationDeg) - dev(a.deviationDeg) || a.index - b.index,
+  );
+}
+
+/**
+ * Stage 3c-2a / 3c-2b: at most ONE aggregate message about the axis gate.
+ *  - Segments the gate rejected (genuinely diagonal or invalid): the
+ *    ROOM_DETECTION_SKIPPED_NOT_AXIS_ALIGNED warning (rooms are empty).
+ *  - Otherwise, when detection ran and accepted near-axis segments: an INFO
+ *    ROOM_GRID_NEAR_AXIS_WALLS_APPROXIMATED, because the grid represents those
+ *    walls as barrier bands and nearby room areas are approximate.
+ * Silent for plans with neither. Never modifies geometry.
+ */
+function reportAxisFindings(
+  axis: AxisAlignmentAnalysis,
+  provenance: WallProvenance,
+  report: ParseReport | undefined,
+  /** Set only when detection ran with the relaxed gate; undefined otherwise. */
+  notes: NearAxisNotes | undefined,
+) {
+  if (!report) return;
+  const tol =
+    axis.toleranceDeg === undefined
+      ? `${axis.toleranceFt} ft`
+      : `${axis.toleranceDeg} degrees (or ${axis.toleranceFt} ft)`;
+  if (!axis.aligned) {
+    const named = worstFirst(axis.rejected)
+      .slice(0, MAX_AXIS_REJECTION_DETAILS)
+      .map((r) => {
+        const w = axisWho(r.index, provenance);
+        return {
+          raw: w.raw,
+          text: `${w.who}: dx ${AXIS_FT(r.dxFt)} ft, dy ${AXIS_FT(r.dyFt)} ft, length ${AXIS_FT(r.lengthFt)} ft, ${
+            Number.isFinite(r.deviationDeg)
+              ? `${AXIS_DEG(r.deviationDeg)} degrees off axis`
+              : "invalid coordinates"
+          }`,
+        };
+      });
+    const more = axis.rejected.length - named.length;
+    report.stat("roomDetectionAxisRejectedSegments", axis.rejected.length);
+    report.warning(
+      "ROOM_DETECTION_SKIPPED_NOT_AXIS_ALIGNED",
+      `Room detection was skipped: ${axis.rejected.length} wall segment(s) are not axis-aligned (a segment must be within ${tol} of horizontal or vertical). Detected rooms are empty, so room areas and room-derived quantities (floor area, wet and dry areas, bathroom count) may be missing or incomplete. Walls and openings are unaffected. Worst: ${named.map((n) => n.text).join("; ")}${more > 0 ? `; and ${more} more` : ""}.`,
+      named[0].raw >= 0
+        ? { kind: "wall", id: `line-${named[0].raw}` }
+        : undefined,
+    );
+    return;
+  }
+  if (!notes || axis.nearAxis.length === 0) return;
+  const named = worstFirst(axis.nearAxis)
+    .slice(0, MAX_AXIS_REJECTION_DETAILS)
+    .map((n) => {
+      const w = axisWho(n.index, provenance);
+      return {
+        raw: w.raw,
+        text: `${w.who}: ${AXIS_DEG(n.deviationDeg)} degrees off ${n.axis === "V" ? "vertical" : "horizontal"}, end offset ${AXIS_FT(n.offsetFt)} ft over ${AXIS_FT(n.lengthFt)} ft`,
+      };
+    });
+  const more = axis.nearAxis.length - named.length;
+  const widest = Math.max(...axis.nearAxis.map((n) => n.offsetFt));
+  const found =
+    notes.roomCount > 0
+      ? `${notes.roomCount} room(s) were detected. Check them against the drawing: room areas beside these walls are approximate, and each such wall removes a band up to ${AXIS_FT(widest)} ft wide along its length`
+      : `no rooms were detected, so room-derived quantities are still empty (the plan may be open or have gaps, or a narrow space may have been covered by a band)`;
+  report.stat("roomGridNearAxisSegments", axis.nearAxis.length);
+  report.info(
+    "ROOM_GRID_NEAR_AXIS_WALLS_APPROXIMATED",
+    `${axis.nearAxis.length} wall segment(s) are slightly off horizontal or vertical (within ${axis.toleranceDeg} degrees), so the room grid approximated them as barrier bands; ${found}. Earlier versions rejected the whole room plan for such walls, so room-derived quantities (floor area, wet and dry areas, bathroom count) can now appear in the BOQ and differ from earlier results. Physical walls and openings are unchanged. Worst: ${named.map((n) => n.text).join("; ")}${more > 0 ? `; and ${more} more` : ""}.`,
     named[0].raw >= 0
       ? { kind: "wall", id: `line-${named[0].raw}` }
       : undefined,
   );
+
+  if (notes.narrowSpaces.length > 0) {
+    // Smallest clear gap first, then lowest indices: deterministic.
+    const ranked = [...notes.narrowSpaces].sort(
+      (p, q) =>
+        q.bandShare - p.bandShare ||
+        p.index - q.index ||
+        p.otherIndex - q.otherIndex,
+    );
+    const top = ranked.slice(0, MAX_AXIS_REJECTION_DETAILS).map((n) => {
+      const a = axisWho(n.index, provenance);
+      const b = axisWho(n.otherIndex, provenance);
+      return {
+        raw: a.raw,
+        text: `${a.who} and ${b.who}: about ${AXIS_FT(n.nominalFt)} ft apart over ${AXIS_FT(n.overlapFt)} ft, band ${AXIS_FT(n.bandFt)} ft wide, ${n.clearFt > 0 ? `${AXIS_FT(n.clearFt)} ft clear` : "no clear gap"}`,
+      };
+    });
+    report.stat("roomGridNarrowSpaces", notes.narrowSpaces.length);
+    report.warning(
+      "ROOM_GRID_NEAR_AXIS_NARROW_SPACE",
+      `${notes.narrowSpaces.length} pair(s) of facing walls are close enough that the barrier band of a slightly tilted wall takes a large share of the space between them, so a narrow room or corridor there may be missed or its area understated. No room was invented or resized. Worst: ${top.map((t) => t.text).join("; ")}${notes.narrowSpaces.length > top.length ? `; and ${notes.narrowSpaces.length - top.length} more` : ""}.`,
+      top[0].raw >= 0 ? { kind: "wall", id: `line-${top[0].raw}` } : undefined,
+    );
+  }
+
+  const unresolved = notes.bandLabels.filter((l) => l.outcome === "UNRESOLVED");
+  const assigned = notes.bandLabels.length - unresolved.length;
+  if (assigned > 0) report.stat("roomLabelsAssignedFromBand", assigned);
+  if (unresolved.length > 0) {
+    const shown = unresolved
+      .slice(0, MAX_AXIS_REJECTION_DETAILS)
+      .map(
+        (l) => `"${l.text.slice(0, 40)}" at (${AXIS_FT(l.x)}, ${AXIS_FT(l.y)})`,
+      );
+    report.stat("roomLabelsInBandUnresolved", unresolved.length);
+    report.warning(
+      "ROOM_LABEL_IN_NEAR_AXIS_BAND",
+      `${unresolved.length} room label(s) lie inside the barrier band of a slightly tilted wall and could not be matched to exactly one room, so they were not used to name or type a room (it may appear as a general room): ${shown.join("; ")}${unresolved.length > shown.length ? `; and ${unresolved.length - shown.length} more` : ""}. Move the label into the room.`,
+    );
+  }
 }
 
 function reportRoomTopology(plan: RoomTopologyResult, report?: ParseReport) {
