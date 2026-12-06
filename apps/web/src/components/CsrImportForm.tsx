@@ -155,7 +155,7 @@ export function CsrImportForm() {
       </div>
 
       <form onSubmit={submit} noValidate className="mt-5 space-y-4">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <Label htmlFor="csr-doc" className="text-[13px] font-semibold">
               Schedule name

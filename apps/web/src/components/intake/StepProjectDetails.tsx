@@ -17,7 +17,7 @@ export function StepProjectDetails({
     <section className="space-y-5">
       <StepHeading>1. Tell us about your project</StepHeading>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <TextField
           id="name"
           label="Full Name"

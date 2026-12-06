@@ -520,7 +520,7 @@ export function TeamPanel({
 
         <form
           onSubmit={invite}
-          className="mt-6 grid gap-3 md:grid-cols-[1fr_220px_auto]"
+          className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-[1fr_220px_auto]"
         >
           <div className="relative">
             <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-stone-400" />

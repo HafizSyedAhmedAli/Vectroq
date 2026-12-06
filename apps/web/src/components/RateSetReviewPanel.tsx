@@ -294,7 +294,7 @@ export function RateSetReviewPanel({
               </div>
             </div>
 
-            <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
               <div>
                 <Label htmlFor="rs-city" className="text-[13px] font-semibold">
                   City

@@ -107,7 +107,7 @@ export function ProjectsList({
     <div>
       {/* Search + filters */}
       <div className="rounded-2xl border border-stone-200/70 bg-white/95 p-4 shadow-[0_10px_40px_-12px_rgba(35,31,30,0.15)] backdrop-blur">
-        <div className="grid gap-3 md:grid-cols-[1fr_220px_220px_auto]">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_220px_220px_auto]">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-500" />
             <input

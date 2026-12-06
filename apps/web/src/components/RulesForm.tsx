@@ -320,7 +320,7 @@ export function RulesForm({ initial }: { initial: OrgRules }) {
               <span className="mt-7 grid size-8 shrink-0 place-items-center rounded-full bg-brand/10 text-sm font-bold text-brand">
                 {m}
               </span>
-              <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[1fr_180px]">
+              <div className="grid grid-cols-1 min-w-0 flex-1 gap-3 sm:grid-cols-[1fr_180px]">
                 <TextField
                   id={`m${m}-label`}
                   label={`Service type ${m} name`}
@@ -359,7 +359,7 @@ export function RulesForm({ initial }: { initial: OrgRules }) {
           {CATEGORY_KEYS.map((c) => (
             <div
               key={c}
-              className="grid items-end gap-4 p-4 sm:grid-cols-[1fr_1fr_auto]"
+              className="grid grid-cols-1 items-end gap-4 p-4 sm:grid-cols-[1fr_1fr_auto]"
             >
               <TextField
                 id={`c${c}-label`}
@@ -396,7 +396,9 @@ export function RulesForm({ initial }: { initial: OrgRules }) {
         title="Labour rates"
         hint="Applied to every city. They always override labour rows in an imported rate schedule."
       >
-        <div className={`${group} grid gap-4 sm:grid-cols-2 lg:grid-cols-4`}>
+        <div
+          className={`${group} grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4`}
+        >
           {LABOUR.map(([k, label, suffix]) => (
             <NumField
               key={k}
@@ -416,7 +418,7 @@ export function RulesForm({ initial }: { initial: OrgRules }) {
         hint="A plan view has no heights, so these are applied to every drawing you upload."
       >
         <div className={group}>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {CONSTRUCTION.map(([k, label]) => (
               <NumField
                 key={k}
@@ -441,7 +443,9 @@ export function RulesForm({ initial }: { initial: OrgRules }) {
         title="Material quantities"
         hint="Rules of thumb used to turn areas into bricks, cement, sand and steel."
       >
-        <div className={`${group} grid gap-4 sm:grid-cols-2 lg:grid-cols-3`}>
+        <div
+          className={`${group} grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3`}
+        >
           {MATERIALS.map(([k, label, suffix]) => (
             <NumField
               key={k}
@@ -460,7 +464,7 @@ export function RulesForm({ initial }: { initial: OrgRules }) {
         title="BOQ notes"
         hint="Printed on every BOQ, client page and PDF. One line per bullet. Leave blank to use the automatic text."
       >
-        <div className={`${group} grid gap-5 lg:grid-cols-2`}>
+        <div className={`${group} grid grid-cols-1 gap-5 lg:grid-cols-2`}>
           <NotesBox
             id="n-assume"
             label="Basis of estimate"

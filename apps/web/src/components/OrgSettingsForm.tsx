@@ -177,7 +177,7 @@ export function OrgSettingsForm({ initial }: { initial: OrgSettingsInitial }) {
   return (
     <form
       onSubmit={save}
-      className="grid items-stretch gap-6 lg:grid-cols-[1fr_330px]"
+      className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[1fr_330px]"
     >
       {/* Company details */}
       <section className={`${card} p-5 sm:p-7`}>
@@ -247,7 +247,7 @@ export function OrgSettingsForm({ initial }: { initial: OrgSettingsInitial }) {
           )}
         </div>
 
-        <div className="mt-6 grid gap-x-5 gap-y-5 sm:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">
           {text(
             "o-name",
             "Company name",

@@ -88,7 +88,7 @@ export function ConvertLeadForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-5 sm:grid-cols-[1fr_1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_1.4fr_1fr]">
         <div>
           <Label htmlFor={`city-${leadId}`} className={labelCls}>
             <MapPin className="size-4 text-brand" />

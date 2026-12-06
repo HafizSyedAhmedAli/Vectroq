@@ -1302,7 +1302,7 @@ export function HouseViewer({
         />
       </Canvas>
 
-      <div className="absolute right-3 top-3 flex flex-wrap justify-end gap-2 text-xs">
+      <div className="absolute inset-x-3 top-3 flex gap-2 overflow-x-auto pb-1 text-xs sm:left-auto sm:flex-wrap sm:justify-end sm:overflow-visible sm:pb-0 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
         {/* 3D / 2D plan / Walk */}
         <div className="flex overflow-hidden rounded-lg bg-white/90 shadow-sm">
           {(["3d", "plan", "walk"] as const).map((v) => (
@@ -1445,7 +1445,7 @@ export function HouseViewer({
 
       {walking && (
         <>
-          <p className="pointer-events-none absolute left-3 top-13 max-w-[260px] rounded-lg bg-white/90 px-2.5 py-1.5 text-[11px] leading-snug text-stone-600 shadow-sm">
+          <p className="pointer-events-none absolute left-3 top-13 max-w-[min(260px,calc(100%-1.5rem))] rounded-lg bg-white/90 px-2.5 py-1.5 text-[11px] leading-snug text-stone-600 shadow-sm">
             Walk mode: drag to look around. Click the view, then use W A S D or
             the arrow keys to move. Doorways are the only way through walls and
             furniture blocks your path.
@@ -1469,7 +1469,9 @@ export function HouseViewer({
         </>
       )}
 
-      <div className="pointer-events-none absolute bottom-3 left-3 max-w-[270px] rounded-lg bg-white/90 p-2.5 text-[11px] leading-snug text-stone-600 shadow-sm">
+      <div
+        className={`pointer-events-none absolute bottom-3 left-3 max-w-[min(270px,calc(100%-1.5rem))] rounded-lg bg-white/90 p-2.5 text-[11px] leading-snug text-stone-600 shadow-sm ${walking ? "hidden sm:block" : ""}`}
+      >
         <p className="font-semibold text-brand-black">
           Category {category} finishes
         </p>

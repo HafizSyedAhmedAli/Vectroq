@@ -125,7 +125,7 @@ export default async function BoqPrintPage({
               <DownloadPdfButton href={`/api/projects/${projectId}/boq-pdf`} />
             </div>
 
-            <div className="mt-6 grid gap-6 md:grid-cols-[1fr_1fr_1fr_1.2fr] items-start">
+            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[1fr_1fr_1fr_1.2fr] items-start">
               <div className="space-y-4">
                 <Info icon={User} label="Client" value={project.lead.name} />
                 <Info
@@ -193,7 +193,7 @@ export default async function BoqPrintPage({
 
           <BoqTable boq={boq} />
 
-          <div className="grid md:grid-cols-2 gap-4 mt-5 break-inside-avoid">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5 break-inside-avoid">
             <section className="rounded-xl border border-stone-200 bg-stone-50/60 p-4">
               <h3 className="text-sm font-semibold text-brand-black mb-2">
                 Basis of estimate
@@ -216,7 +216,7 @@ export default async function BoqPrintPage({
             </section>
           </div>
 
-          <div className="grid grid-cols-2 gap-16 mt-10 text-xs text-stone-500 break-inside-avoid">
+          <div className="grid grid-cols-2 gap-6 sm:gap-16 mt-10 text-xs text-stone-500 break-inside-avoid">
             <div className="border-t border-stone-300 pt-1">
               For {brand.name}
             </div>

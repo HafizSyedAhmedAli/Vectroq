@@ -159,7 +159,7 @@ export default async function DashboardPage() {
         )}
 
         {/* Stats */}
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat
             href="/office/leads"
             icon={Inbox}
@@ -194,7 +194,7 @@ export default async function DashboardPage() {
           />
         </div>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
           {/* Recent projects */}
           <section className={`${card} p-5 sm:p-6`}>
             <div className="flex items-center justify-between">

@@ -66,7 +66,7 @@ export function AuthShell({
       </div>
 
       <div
-        className={`relative mx-auto grid min-h-screen max-w-[1500px] lg:grid-cols-[1.15fr_1fr]`}
+        className={`relative mx-auto grid grid-cols-1 min-h-screen max-w-[1500px] lg:grid-cols-[1.15fr_1fr]`}
       >
         {/* Left: brand + pitch (always above the picture) */}
         <section className="relative z-10 px-6 pt-8 lg:pl-[7%] lg:pr-8 lg:pt-10">

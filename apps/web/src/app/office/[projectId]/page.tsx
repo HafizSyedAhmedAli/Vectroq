@@ -106,7 +106,7 @@ export default async function OfficeProjectPage({
         </Link>
 
         {/* Header */}
-        <header className="mt-4 grid items-center gap-6 lg:grid-cols-[1fr_340px]">
+        <header className="mt-4 grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_340px]">
           <div className="flex items-start gap-5">
             <span className="grid size-20 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand">
               <Home className="size-10" />
@@ -115,7 +115,7 @@ export default async function OfficeProjectPage({
               <h1 className="truncate text-4xl font-extrabold tracking-tight text-brand-black">
                 {project.lead.name}
               </h1>
-              <div className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
                 <Meta icon={<MapPin />} label="Location">
                   {project.city}
                 </Meta>

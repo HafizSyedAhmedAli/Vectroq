@@ -31,7 +31,7 @@ export default async function AccountPage() {
 
         <section className={`${card} mt-8 p-5 sm:p-7`}>
           <h2 className="text-lg font-bold text-brand-black">Profile</h2>
-          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+          <dl className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
             <div>
               <dt className="text-xs text-stone-400">Name</dt>
               <dd className="font-semibold text-brand-black">{user.name}</dd>

@@ -116,7 +116,7 @@ const PLANS = [
 const fadeUp = (delay: number) => ({ animationDelay: `${delay}ms` });
 
 // The logo is dark artwork; on the dark theme it is turned into a white mark.
-const logoCls = "h-11 w-auto dark:brightness-0 dark:invert";
+const logoCls = "h-8 w-auto sm:h-11 dark:brightness-0 dark:invert";
 
 function FloatingCard({
   className,
@@ -178,18 +178,19 @@ export default function LandingPage() {
               </a>
             ))}
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <Link
               href="/demo"
-              className="group inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:-translate-y-0.5 hover:bg-brand-dark"
+              className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:-translate-y-0.5 hover:bg-brand-dark sm:gap-2 sm:px-4 sm:py-2.5"
             >
-              Open the live demo
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+              <span className="sm:hidden">Live demo</span>
+              <span className="hidden sm:inline">Open the live demo</span>
+              <ArrowRight className="hidden size-4 transition-transform group-hover:translate-x-1 min-[400px]:block" />
             </Link>
             <Link
               href="/login"
-              className="text-sm font-medium text-stone-600 hover:text-brand dark:text-slate-300 dark:hover:text-white"
+              className="whitespace-nowrap text-sm font-medium text-stone-600 hover:text-brand dark:text-slate-300 dark:hover:text-white"
             >
               Log in
             </Link>
@@ -205,7 +206,7 @@ export default function LandingPage() {
           style={{ animationDelay: "-6s" }}
         />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
+        <div className="relative mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 px-4 pb-20 pt-14 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
           <div>
             <span
               className="inline-block animate-fade-up rounded-full bg-blue-100/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-brand dark:bg-blue-500/10 dark:text-blue-300 dark:ring-1 dark:ring-blue-400/20"
@@ -295,7 +296,7 @@ export default function LandingPage() {
         id="product"
         className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-20"
       >
-        <div className="grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
           <Reveal>
             <p className="text-xs font-bold uppercase tracking-wide text-brand dark:text-blue-400">
               Why {brand.name}
@@ -308,7 +309,7 @@ export default function LandingPage() {
               3D model, all in one place.
             </p>
           </Reveal>
-          <div className="grid gap-5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, text }, i) => (
               <Reveal key={title} delay={i * 120}>
                 <div className="group h-full rounded-2xl border border-stone-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-2 hover:border-brand/30 hover:shadow-xl hover:shadow-blue-900/10 dark:border-white/10 dark:bg-white/5 dark:hover:border-blue-400/40 dark:hover:shadow-blue-500/10">
@@ -347,7 +348,7 @@ export default function LandingPage() {
             </p>
           </Reveal>
 
-          <div className="relative mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div className="absolute left-0 right-0 top-[22px] hidden h-px border-t-2 border-dashed border-brand/25 lg:block dark:border-blue-400/25" />
             {STEPS.map(({ icon: Icon, title, text }, i) => (
               <Reveal key={title} delay={i * 140}>
@@ -378,7 +379,7 @@ export default function LandingPage() {
         id="demo"
         className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-20"
       >
-        <div className="grid items-center gap-12 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
           <Reveal>
             <div className="bg-blueprint relative rounded-3xl bg-blue-50/60 p-4 dark:bg-white/5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -490,7 +491,7 @@ export default function LandingPage() {
               change.
             </p>
           </Reveal>
-          <div className="mt-12 grid items-center gap-6 md:grid-cols-3">
+          <div className="mt-12 grid grid-cols-1 items-center gap-6 md:grid-cols-3">
             {PLANS.map((p, i) => (
               <Reveal key={p.name} delay={i * 120}>
                 <div

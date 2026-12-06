@@ -275,13 +275,13 @@ export function OfficeShell({
         }`}
       >
         {/* 72px tall on purpose: pages use min-h-[calc(100vh-72px)] */}
-        <header className="sticky top-0 z-30 flex h-[72px] items-center gap-3 border-b border-stone-200/70 bg-white/90 px-4 backdrop-blur sm:px-6 print:hidden">
+        <header className="sticky top-0 z-30 flex h-[72px] items-center gap-2 sm:gap-3 border-b border-stone-200/70 bg-white/90 px-4 backdrop-blur sm:px-6 print:hidden">
           {/* mobile: open the drawer */}
           <button
             type="button"
             aria-label="Open menu"
             onClick={() => setDrawer(true)}
-            className="grid size-10 cursor-pointer place-items-center rounded-lg text-stone-600 hover:bg-stone-100 lg:hidden"
+            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-stone-600 hover:bg-stone-100 lg:hidden"
           >
             <Menu className="size-5" />
           </button>
@@ -300,7 +300,10 @@ export function OfficeShell({
             </button>
           )}
 
-          <Link href="/office/dashboard" className="lg:hidden">
+          <Link
+            href="/office/dashboard"
+            className="hidden shrink-0 min-[460px]:block lg:hidden"
+          >
             <BrandLogo brand={brand} className="h-8 w-auto" />
           </Link>
 
@@ -324,15 +327,15 @@ export function OfficeShell({
             />
           </form>
 
-          <ThemeToggle className="vq-keep-light ml-3" />
+          <ThemeToggle className="vq-keep-light shrink-0 sm:ml-3" />
 
-          <div className="relative ml-3" data-user-menu>
+          <div className="relative shrink-0 sm:ml-3" data-user-menu>
             <button
               type="button"
               aria-haspopup="menu"
               aria-expanded={menu}
               onClick={() => setMenu((m) => !m)}
-              className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-stone-100"
+              className="flex cursor-pointer items-center gap-1 rounded-xl px-1 py-1.5 hover:bg-stone-100 sm:gap-3 sm:px-2"
             >
               <span className="grid size-10 place-items-center rounded-full bg-brand/10 text-sm font-bold text-brand">
                 {initial}
@@ -351,7 +354,7 @@ export function OfficeShell({
             {menu && (
               <div
                 role="menu"
-                className="absolute right-0 top-14 z-40 w-60 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-xl"
+                className="absolute right-0 top-14 z-40 w-60 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-xl"
               >
                 <div className="border-b border-stone-100 px-4 py-3">
                   <p className="truncate text-sm font-semibold text-brand-black">
@@ -390,7 +393,7 @@ export function OfficeShell({
 
         {demoExpiresLabel && (
           <div className="print:hidden flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900 sm:px-6">
-            <span className="flex-1">
+            <span className="min-w-[16rem] flex-1">
               You are in a <b>demo company</b>. Everything here is deleted on{" "}
               {demoExpiresLabel}.
             </span>

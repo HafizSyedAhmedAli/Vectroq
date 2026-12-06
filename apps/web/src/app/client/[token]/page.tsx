@@ -110,14 +110,17 @@ export default async function ClientProjectPage({
       <header className="print:hidden border-b border-stone-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-4">
           <BrandLogo brand={brand} priority />
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
             {brand.contact.phone && (
               <a
                 href={`tel:${brand.contact.phone.replace(/\s/g, "")}`}
-                className="flex items-center gap-2 text-sm font-semibold text-brand-black"
+                className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-brand-black"
               >
                 <Phone className="size-4 text-brand" />
-                {brand.contact.phone}
+                <span className="hidden min-[420px]:inline">
+                  {brand.contact.phone}
+                </span>
+                <span className="sr-only min-[420px]:hidden">Call us</span>
               </a>
             )}
             <ThemeToggle className="vq-keep-light" />
@@ -139,7 +142,7 @@ export default async function ClientProjectPage({
           </div>
 
           {/* Gallery + project details */}
-          <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_340px]">
             <section className={`${card} p-4 sm:p-5`}>
               {geometry ? (
                 <ViewerPanel
@@ -246,7 +249,7 @@ export default async function ClientProjectPage({
             )}
 
             {boq && (
-              <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="rounded-2xl bg-stone-50 p-5">
                   <h3 className="mb-3 flex items-center gap-2.5 text-sm font-semibold text-brand-black">
                     <ShieldCheck className="size-5 text-brand-black" />

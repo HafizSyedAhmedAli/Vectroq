@@ -20,7 +20,9 @@ export default async function AdminPage() {
       where: { isDemo: false },
       orderBy: { createdAt: "desc" },
       take: 200,
-      include: { _count: { select: { projects: true, memberships: true, leads: true } } },
+      include: {
+        _count: { select: { projects: true, memberships: true, leads: true } },
+      },
     }),
     prisma.project.groupBy({
       by: ["organizationId"],
@@ -28,7 +30,9 @@ export default async function AdminPage() {
       _count: { _all: true },
     }),
   ]);
-  const monthMap = new Map(monthly.map((m) => [m.organizationId, m._count._all]));
+  const monthMap = new Map(
+    monthly.map((m) => [m.organizationId, m._count._all]),
+  );
   const byPlan = { FREE: 0, PRO: 0, BUSINESS: 0 } as Record<string, number>;
   for (const o of orgs) byPlan[planOf(o).id]++;
 
@@ -39,14 +43,17 @@ export default async function AdminPage() {
           <ShieldCheck className="size-7 text-brand" /> Platform admin
         </h1>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-4">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-4">
           {[
             ["Companies", orgs.length],
             ["Free", byPlan.FREE],
             ["Pro", byPlan.PRO],
             ["Business", byPlan.BUSINESS],
           ].map(([label, n]) => (
-            <div key={label} className="rounded-2xl border border-stone-200 bg-white p-4">
+            <div
+              key={label}
+              className="rounded-2xl border border-stone-200 bg-white p-4"
+            >
               <p className="text-xs text-stone-500">{label}</p>
               <p className="text-3xl font-extrabold text-brand-black">{n}</p>
             </div>
@@ -57,8 +64,18 @@ export default async function AdminPage() {
           <table className="w-full min-w-[800px] text-sm">
             <thead className="bg-stone-50 text-xs font-semibold text-stone-500">
               <tr>
-                {["Company", "Plan", "Status", "Projects (month / total)", "Members", "Leads", "Created"].map((h) => (
-                  <th key={h} className="px-4 py-3 text-left">{h}</th>
+                {[
+                  "Company",
+                  "Plan",
+                  "Status",
+                  "Projects (month / total)",
+                  "Members",
+                  "Leads",
+                  "Created",
+                ].map((h) => (
+                  <th key={h} className="px-4 py-3 text-left">
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -67,7 +84,8 @@ export default async function AdminPage() {
                 const plan = planOf(o);
                 const month = monthMap.get(o.id) ?? 0;
                 const atLimit =
-                  plan.projectsPerMonth !== null && month >= plan.projectsPerMonth;
+                  plan.projectsPerMonth !== null &&
+                  month >= plan.projectsPerMonth;
                 return (
                   <tr key={o.id} className="border-t border-stone-100">
                     <td className="px-4 py-3">
@@ -75,14 +93,20 @@ export default async function AdminPage() {
                       <p className="text-xs text-stone-400">/c/{o.slug}</p>
                     </td>
                     <td className="px-4 py-3">{plan.name}</td>
-                    <td className="px-4 py-3 text-stone-500">{o.planStatus ?? "-"}</td>
-                    <td className={`px-4 py-3 ${atLimit ? "font-semibold text-red-600" : ""}`}>
+                    <td className="px-4 py-3 text-stone-500">
+                      {o.planStatus ?? "-"}
+                    </td>
+                    <td
+                      className={`px-4 py-3 ${atLimit ? "font-semibold text-red-600" : ""}`}
+                    >
                       {month} / {o._count.projects}
                     </td>
                     <td className="px-4 py-3">{o._count.memberships}</td>
                     <td className="px-4 py-3">{o._count.leads}</td>
                     <td className="px-4 py-3 text-stone-500">
-                      {o.createdAt.toLocaleDateString("en-PK", { dateStyle: "medium" })}
+                      {o.createdAt.toLocaleDateString("en-PK", {
+                        dateStyle: "medium",
+                      })}
                     </td>
                   </tr>
                 );

@@ -50,14 +50,17 @@ export default async function OrgIntakePage({ params }: Props) {
       <header className="relative z-20 border-b border-stone-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-4">
           <BrandLogo brand={brand} />
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
             {brand.contact.phone && (
               <a
                 href={`tel:${brand.contact.phone.replace(/\s/g, "")}`}
-                className="flex items-center gap-2 text-sm font-semibold text-brand-black"
+                className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-brand-black"
               >
                 <Phone className="size-4 text-brand" />
-                {brand.contact.phone}
+                <span className="hidden min-[420px]:inline">
+                  {brand.contact.phone}
+                </span>
+                <span className="sr-only min-[420px]:hidden">Call us</span>
               </a>
             )}
             <ThemeToggle className="vq-keep-light" />
@@ -67,7 +70,7 @@ export default async function OrgIntakePage({ params }: Props) {
 
       <section className="relative overflow-hidden bg-gradient-to-b from-brand/10 to-white">
         <div className="bg-blueprint pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 pb-6 pt-4 lg:grid-cols-[1fr_1.15fr] lg:pb-10">
+        <div className="relative mx-auto grid grid-cols-1 max-w-6xl items-center gap-6 px-4 pb-6 pt-4 lg:grid-cols-[1fr_1.15fr] lg:pb-10">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-brand-black">
               <span className="size-2 rounded-full bg-brand" />

@@ -38,7 +38,9 @@ function Meter({
     <div>
       <div className="flex justify-between text-sm">
         <span className="font-medium text-brand-black">{label}</span>
-        <span className={full ? "font-semibold text-red-600" : "text-stone-500"}>
+        <span
+          className={full ? "font-semibold text-red-600" : "text-stone-500"}
+        >
           {used} / {limit ?? "unlimited"}
         </span>
       </div>
@@ -99,13 +101,21 @@ export function BillingPanel(p: Props) {
 
       <section className={card}>
         <h2 className="text-lg font-bold text-brand-black">Usage this month</h2>
-        <div className="mt-4 grid gap-6 sm:grid-cols-2">
-          <Meter label="Projects" used={p.usage.projects} limit={p.usage.projectLimit} />
-          <Meter label="Team seats" used={p.usage.seats} limit={p.usage.seatLimit} />
+        <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <Meter
+            label="Projects"
+            used={p.usage.projects}
+            limit={p.usage.projectLimit}
+          />
+          <Meter
+            label="Team seats"
+            used={p.usage.seats}
+            limit={p.usage.seatLimit}
+          />
         </div>
       </section>
 
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {p.plans.map((pl) => {
           const current = pl.id === p.currentPlan;
           return (
@@ -151,7 +161,9 @@ export function BillingPanel(p: Props) {
                     }
                     className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {busy === pl.id && <Loader2 className="size-4 animate-spin" />}
+                    {busy === pl.id && (
+                      <Loader2 className="size-4 animate-spin" />
+                    )}
                     Upgrade to {pl.name}
                   </button>
                 ) : (
