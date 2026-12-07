@@ -41,6 +41,7 @@ describe("Root layout", () => {
       "/office",
       "/c",
       "/client",
+      "/blog",
     ])
       expect(html).toContain(`"${route}"`);
     expect(html).not.toContain('"/api"');

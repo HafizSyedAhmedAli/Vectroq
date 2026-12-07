@@ -32,6 +32,9 @@ describe("routes referenced elsewhere exist", () => {
     "demo",
     "forgot-password",
     "request",
+    "blog",
+    "blog/all",
+    "blog/[slug]",
   ])("%s has a page", (dir) => {
     expect(existsSync(join(here, dir, "page.tsx"))).toBe(true);
   });

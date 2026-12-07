@@ -167,6 +167,7 @@ export default function LandingPage() {
               ["#product", "Product"],
               ["#how", "How it works"],
               ["#demo", "Sample BOQ"],
+              ["/blog", "Blog"],
               ["#pricing", "Pricing"],
             ].map(([href, label]) => (
               <a

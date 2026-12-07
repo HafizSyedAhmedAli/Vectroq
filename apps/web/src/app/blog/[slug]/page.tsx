@@ -1,0 +1,235 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowRight, List, Rocket } from "lucide-react";
+import { BlogFooter, BlogHeader } from "@/components/blog/BlogChrome";
+import { CategoryBadge } from "@/components/blog/BlogCard";
+import { BlogCover } from "@/components/blog/BlogCover";
+import { ShareSaveButtons } from "@/components/blog/ShareSaveButtons";
+import {
+  POSTS,
+  formatPostDate,
+  getHeadings,
+  getPost,
+  getRelatedPosts,
+} from "@/lib/blog/posts";
+
+type Params = { slug: string };
+
+export function generateStaticParams(): Params[] {
+  return POSTS.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<Params>;
+}): Promise<Metadata> {
+  const post = getPost((await params).slug);
+  if (!post) return { title: "Post not found | Vectroq" };
+  return {
+    title: `${post.title} | Vectroq`,
+    description: post.excerpt,
+  };
+}
+
+const panel =
+  "rounded-2xl border border-stone-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5";
+
+export default async function BlogPostPage({
+  params,
+}: {
+  params: Promise<Params>;
+}) {
+  const post = getPost((await params).slug);
+  if (!post) notFound();
+
+  const headings = getHeadings(post);
+  const related = getRelatedPosts(post);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-white dark:bg-[#050b1a]">
+      <BlogHeader />
+      <main className="flex-1">
+        <section className="bg-blueprint bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-[#0a1633] dark:via-[#050b1a] dark:to-[#050b1a]">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-10 lg:grid-cols-2">
+            <div>
+              <Link
+                href="/blog/all"
+                className="inline-flex items-center gap-2 rounded-lg border border-stone-200 px-3 py-1.5 text-sm text-stone-700 hover:border-brand/40 dark:border-white/15 dark:text-slate-200"
+              >
+                <ArrowLeft className="size-4" /> Back to Blogs
+              </Link>
+              <div className="mt-6">
+                <CategoryBadge category={post.category} />
+              </div>
+              <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight text-brand-black sm:text-5xl dark:text-white">
+                {post.title}
+              </h1>
+              <p className="mt-4 text-lg text-stone-600 dark:text-slate-300">
+                {post.excerpt}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-3 text-sm text-stone-600 dark:text-slate-300">
+                  <span className="grid size-10 place-items-center rounded-full bg-brand text-sm font-bold text-white">
+                    {post.author.charAt(0)}
+                  </span>
+                  <span>
+                    {post.author}
+                    <span className="block text-xs text-stone-500 dark:text-slate-400">
+                      {formatPostDate(post.date)} · {post.readMinutes} min read
+                    </span>
+                  </span>
+                </div>
+                <ShareSaveButtons slug={post.slug} title={post.title} />
+              </div>
+            </div>
+            <BlogCover
+              category={post.category}
+              className="aspect-[16/10] rounded-2xl border border-stone-200 dark:border-white/10"
+            />
+          </div>
+        </section>
+
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[1fr_20rem]">
+          <article className="min-w-0">
+            {post.body.map((b, i) => {
+              switch (b.type) {
+                case "h2":
+                  return (
+                    <h2
+                      key={i}
+                      id={b.id}
+                      className="mt-10 scroll-mt-24 border-l-4 border-brand pl-3 text-2xl font-extrabold text-brand-black dark:text-white"
+                    >
+                      {b.text}
+                    </h2>
+                  );
+                case "ul":
+                  return (
+                    <ul
+                      key={i}
+                      className="mt-4 list-disc space-y-2 pl-6 text-stone-600 dark:text-slate-300"
+                    >
+                      {b.items.map((it) => (
+                        <li key={it}>{it}</li>
+                      ))}
+                    </ul>
+                  );
+                case "cta":
+                  return (
+                    <div
+                      key={i}
+                      className="mt-12 flex flex-col items-start gap-4 rounded-2xl border border-blue-200 bg-blue-50/60 p-6 sm:flex-row sm:items-center dark:border-blue-400/20 dark:bg-blue-500/10"
+                    >
+                      <Rocket className="size-10 shrink-0 text-brand dark:text-blue-300" />
+                      <div className="flex-1">
+                        <p className="text-lg font-bold text-brand-black dark:text-white">
+                          {b.title}
+                        </p>
+                        <p className="text-sm text-stone-600 dark:text-slate-300">
+                          {b.text}
+                        </p>
+                      </div>
+                      <Link
+                        href="/demo"
+                        className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-brand/25 hover:bg-brand-dark"
+                      >
+                        Start the Demo <ArrowRight className="size-4" />
+                      </Link>
+                    </div>
+                  );
+                default:
+                  return (
+                    <p
+                      key={i}
+                      className="mt-4 text-lg leading-relaxed text-stone-600 dark:text-slate-300"
+                    >
+                      {b.text}
+                    </p>
+                  );
+              }
+            })}
+            {!post.body.some((b) => b.type === "cta") && (
+              <div className="mt-12 flex flex-col items-start gap-4 rounded-2xl border border-blue-200 bg-blue-50/60 p-6 sm:flex-row sm:items-center dark:border-blue-400/20 dark:bg-blue-500/10">
+                <Rocket className="size-10 shrink-0 text-brand dark:text-blue-300" />
+                <div className="flex-1">
+                  <p className="text-lg font-bold text-brand-black dark:text-white">
+                    Ready to try it yourself?
+                  </p>
+                  <p className="text-sm text-stone-600 dark:text-slate-300">
+                    Upload a DXF plan and see the power of Vectroq in action.
+                  </p>
+                </div>
+                <Link
+                  href="/demo"
+                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-brand/25 hover:bg-brand-dark"
+                >
+                  Start the Demo <ArrowRight className="size-4" />
+                </Link>
+              </div>
+            )}
+          </article>
+
+          <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+            {headings.length > 0 && (
+              <nav aria-label="Table of contents" className={panel}>
+                <p className="flex items-center gap-2 font-bold text-brand-black dark:text-white">
+                  <List className="size-5 text-brand" /> Table of Contents
+                </p>
+                <ol className="mt-4 space-y-3 border-l-2 border-brand/30 pl-4 text-sm">
+                  {headings.map((h) => (
+                    <li key={h.id}>
+                      <a
+                        href={`#${h.id}`}
+                        className="text-stone-600 hover:text-brand dark:text-slate-300 dark:hover:text-white"
+                      >
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+            <section aria-label="Related articles" className={panel}>
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-brand-black dark:text-white">
+                  Related Articles
+                </h2>
+                <Link
+                  href="/blog/all"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-brand dark:text-blue-400"
+                >
+                  View all <ArrowRight className="size-3.5" />
+                </Link>
+              </div>
+              <ul className="mt-4 divide-y divide-stone-100 dark:divide-white/10">
+                {related.map((r) => (
+                  <li key={r.slug} className="flex gap-3 py-4 first:pt-0">
+                    <BlogCover
+                      category={r.category}
+                      className="size-20 shrink-0 rounded-lg"
+                    />
+                    <div className="min-w-0">
+                      <CategoryBadge category={r.category} />
+                      <Link
+                        href={`/blog/${r.slug}`}
+                        className="mt-1 block text-sm font-semibold leading-snug text-brand-black hover:text-brand dark:text-white"
+                      >
+                        {r.title}
+                      </Link>
+                      <p className="mt-1 text-xs text-stone-500 dark:text-slate-400">
+                        {formatPostDate(r.date)} · {r.readMinutes} min read
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </aside>
+        </div>
+      </main>
+      <BlogFooter />
+    </div>
+  );
+}

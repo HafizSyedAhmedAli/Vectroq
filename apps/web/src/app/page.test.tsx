@@ -46,6 +46,13 @@ describe("Landing page", () => {
     }
   });
 
+  it("links the nav to the blog", () => {
+    render(<LandingPage />);
+    screen
+      .getAllByRole("link", { name: "Blog" })
+      .forEach((l) => expect(l).toHaveAttribute("href", "/blog"));
+  });
+
   it("shows the three plans with their calls to action", () => {
     render(<LandingPage />);
     for (const n of ["Starter", "Pro", "Business"])

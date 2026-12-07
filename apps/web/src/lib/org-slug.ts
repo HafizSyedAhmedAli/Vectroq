@@ -11,6 +11,7 @@ export const RESERVED_SLUGS = new Set([
   "www",
   "app",
   "demo",
+  "blog",
   "static",
   "_next",
 ]);
