@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, List, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Rocket } from "lucide-react";
 import { BlogFooter, BlogHeader } from "@/components/blog/BlogChrome";
 import { CategoryBadge } from "@/components/blog/BlogCard";
 import { BlogCover } from "@/components/blog/BlogCover";
 import { Inline } from "@/components/blog/Inline";
+import { TableOfContents } from "@/components/blog/TableOfContents";
 import { ShareSaveButtons } from "@/components/blog/ShareSaveButtons";
 import {
   POSTS,
@@ -277,26 +278,8 @@ export default async function BlogPostPage({
             )}
           </article>
 
-          <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-            {headings.length > 0 && (
-              <nav aria-label="Table of contents" className={panel}>
-                <p className="flex items-center gap-2 font-bold text-brand-black dark:text-white">
-                  <List className="size-5 text-brand" /> Table of Contents
-                </p>
-                <ol className="mt-4 space-y-3 border-l-2 border-brand/30 pl-4 text-sm">
-                  {headings.map((h) => (
-                    <li key={h.id}>
-                      <a
-                        href={`#${h.id}`}
-                        className="text-stone-600 hover:text-brand dark:text-slate-300 dark:hover:text-white"
-                      >
-                        {h.text}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            )}
+          <aside className="space-y-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
+            {headings.length > 0 && <TableOfContents headings={headings} />}
             <section aria-label="Related articles" className={panel}>
               <div className="flex items-center justify-between">
                 <h2 className="font-bold text-brand-black dark:text-white">
