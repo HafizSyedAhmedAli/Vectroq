@@ -91,7 +91,7 @@ export const POSTS: BlogPost[] = [
     date: "2026-12-09",
     readMinutes: 12,
     author: AUTHOR,
-    cover: "/demo.jpg",
+    cover: "/demo-dark.jpg",
     featured: true,
     body: [
       p(
