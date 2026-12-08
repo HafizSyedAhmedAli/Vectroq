@@ -16,6 +16,7 @@ export function BlogCard({ post }: { post: BlogPost }) {
     <article className="group relative flex gap-4 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:border-brand/40 hover:shadow-xl hover:shadow-blue-900/10 dark:border-white/10 dark:bg-white/5 dark:hover:border-blue-400/40">
       <BlogCover
         seed={post.slug}
+        cover={post.cover}
         className="aspect-square w-28 shrink-0 rounded-xl sm:w-36"
       />
       <div className="flex min-w-0 flex-1 flex-col">

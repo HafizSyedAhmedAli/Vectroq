@@ -86,6 +86,7 @@ export default async function BlogPostPage({
             </div>
             <BlogCover
               seed={post.slug}
+              cover={post.cover}
               className="aspect-[16/10] rounded-2xl border border-stone-200 dark:border-white/10"
             />
           </div>
@@ -208,6 +209,7 @@ export default async function BlogPostPage({
                   <li key={r.slug} className="flex gap-3 py-4 first:pt-0">
                     <BlogCover
                       seed={r.slug}
+                      cover={r.cover}
                       className="size-20 shrink-0 rounded-lg"
                     />
                     <div className="min-w-0">

@@ -8,52 +8,71 @@ import {
   getHeadings,
   getPost,
   getRelatedPosts,
+  type BlogPost,
 } from "./posts";
 
+const mk = (slug: string, over: Partial<BlogPost> = {}): BlogPost => ({
+  slug,
+  title: `Title ${slug}`,
+  excerpt: `Excerpt ${slug}`,
+  category: "Construction",
+  date: "2026-01-01",
+  readMinutes: 3,
+  author: "Test",
+  body: [{ type: "h2", id: "one", text: "One" }],
+  ...over,
+});
+
+const FIX = [
+  mk("old", { date: "2026-01-01" }),
+  mk("new", { date: "2026-03-01", category: "CAD & 3D" }),
+  mk("mid", { date: "2026-02-01", featured: true }),
+  mk("other", { date: "2026-02-15", category: "Product updates" }),
+];
+
 describe("blog posts", () => {
-  it("has unique slugs and valid categories and dates", () => {
-    const slugs = POSTS.map((p) => p.slug);
-    expect(new Set(slugs).size).toBe(slugs.length);
-    for (const p of POSTS) {
-      expect(BLOG_CATEGORIES).toContain(p.category);
-      expect(p.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(p.readMinutes).toBeGreaterThan(0);
-    }
+  it("ships with no placeholder posts", () => {
+    expect(POSTS).toEqual([]);
+    expect(getAllPosts()).toEqual([]);
+    expect(getFeaturedPost()).toBeUndefined();
+  });
+
+  it("has valid categories", () => {
+    expect(BLOG_CATEGORIES.length).toBeGreaterThan(0);
   });
 
   it("sorts newest first", () => {
-    const dates = getAllPosts().map((p) => p.date);
-    expect(dates).toEqual([...dates].sort().reverse());
-  });
-
-  it("finds posts and the featured one", () => {
-    expect(getPost("nope")).toBeUndefined();
-    expect(getFeaturedPost().featured).toBe(true);
-  });
-
-  it("builds a table of contents from the h2 blocks", () => {
-    const post = getFeaturedPost();
-    expect(getHeadings(post).map((h) => h.text)).toEqual([
-      "Step 1: Upload Your DXF Plan",
-      "Step 2: Review and Adjust",
-      "Step 3: Get Your BOQ and Share",
+    expect(getAllPosts(FIX).map((p) => p.slug)).toEqual([
+      "new",
+      "other",
+      "mid",
+      "old",
     ]);
   });
 
+  it("finds posts and the featured one", () => {
+    expect(getPost("nope", FIX)).toBeUndefined();
+    expect(getPost("mid", FIX)?.slug).toBe("mid");
+    expect(getFeaturedPost(FIX)?.slug).toBe("mid");
+    expect(getFeaturedPost([mk("a"), mk("b", { date: "2026-05-01" })])?.slug).toBe(
+      "b",
+    );
+  });
+
+  it("builds a table of contents from the h2 blocks", () => {
+    expect(getHeadings(FIX[0])).toEqual([{ id: "one", text: "One" }]);
+  });
+
   it("returns related posts without the post itself", () => {
-    const post = getFeaturedPost();
-    const related = getRelatedPosts(post);
+    const related = getRelatedPosts(FIX[0], 3, FIX);
     expect(related).toHaveLength(3);
-    expect(related.some((r) => r.slug === post.slug)).toBe(false);
+    expect(related.some((r) => r.slug === "old")).toBe(false);
   });
 
   it("filters by category and search text", () => {
-    const all = getAllPosts();
-    expect(filterPosts(all, "All", "")).toHaveLength(all.length);
-    expect(
-      filterPosts(all, "CAD & 3D", "").every((p) => p.category === "CAD & 3D"),
-    ).toBe(true);
-    expect(filterPosts(all, "All", "dxf vs dwg")).toHaveLength(1);
-    expect(filterPosts(all, "All", "zzzz")).toHaveLength(0);
+    expect(filterPosts(FIX, "All", "")).toHaveLength(4);
+    expect(filterPosts(FIX, "CAD & 3D", "").map((p) => p.slug)).toEqual(["new"]);
+    expect(filterPosts(FIX, "All", "title other")).toHaveLength(1);
+    expect(filterPosts(FIX, "All", "zzzz")).toHaveLength(0);
   });
 });

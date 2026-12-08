@@ -14,12 +14,17 @@ export function coverFor(seed: string) {
 
 export function BlogCover({
   seed,
+  cover,
   className = "",
 }: {
   seed: string;
+  /** The post's own image; when set it is used in both themes. */
+  cover?: string;
   className?: string;
 }) {
-  const { light, dark } = coverFor(seed);
+  const { light, dark } = cover
+    ? { light: cover, dark: cover }
+    : coverFor(seed);
   return (
     <div
       aria-hidden

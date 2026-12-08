@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BlogFooter, BlogHeader } from "@/components/blog/BlogChrome";
+import { BlogEmpty } from "@/components/blog/BlogEmpty";
 import { BlogExplorer } from "@/components/blog/BlogExplorer";
 import { getAllPosts } from "@/lib/blog/posts";
 
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function AllBlogsPage() {
+  const posts = getAllPosts();
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-[#050b1a]">
       <BlogHeader />
@@ -29,7 +31,11 @@ export default function AllBlogsPage() {
           </div>
         </section>
         <div className="mx-auto max-w-6xl px-4 pb-16">
-          <BlogExplorer posts={getAllPosts()} pageSize={9} />
+          {posts.length === 0 ? (
+            <BlogEmpty />
+          ) : (
+            <BlogExplorer posts={posts} pageSize={9} />
+          )}
         </div>
       </main>
       <BlogFooter />
