@@ -81,7 +81,7 @@ function geometry(m: CoordinateModel) {
     coords: a.coordinates.map((c) => ({
       id: c.id,
       status: c.status,
-      candidate: c.candidate,
+      unsafeCandidate: c.unsafeCandidate,
       members: [...c.members],
       safe: c.safeForCanonicalUse,
       kind: c.ambiguity?.kind ?? null,
@@ -178,7 +178,13 @@ describe("A. S1 status preservation (M1, M2)", () => {
     expect(m.canonicalLines).toBeNull();
     expect(m.ambiguousClusters).toHaveLength(1);
     expect(m.safeCandidateOf("x", 10)).toBeUndefined();
-    expect(m.safeCandidateOf("x", 0)).toBe(0); // an unrelated safe coordinate is still available
+    // S2b-0 plan-wide policy: even an unrelated CLEAN cluster is not handed out by an unusable
+    // model. Its own flag still says it is clean; the diagnostic accessor still reads it.
+    expect(m.safeCandidateOf("x", 0)).toBeUndefined();
+    expect(m.unsafeCandidateOf("x", 0)).toBe(0);
+    expect(m.x.coordinates.find((c) => c.unsafeCandidate === 0)).toMatchObject({
+      safeForCanonicalUse: true,
+    });
   });
 
   it("SPLIT clusters stay flagged", () => {
@@ -217,7 +223,7 @@ describe("A. S1 status preservation (M1, M2)", () => {
       }
       if (m.usable) {
         expect(m.canonicalLines!.x).toEqual(
-          m.x.coordinates.map((c) => c.candidate),
+          m.x.coordinates.map((c) => c.unsafeCandidate),
         );
         expect(m.x.coordinates.every((c) => c.safeForCanonicalUse)).toBe(true);
         expect(m.y.coordinates.every((c) => c.safeForCanonicalUse)).toBe(true);
@@ -290,7 +296,7 @@ describe("B. suspicious close pairs", () => {
 
   it("a suspicious pair keeps both clusters, their values, separation and provenance", () => {
     const m = build(box([10, 10.015]));
-    expect(m.x.coordinates.map((c) => c.candidate)).toEqual([
+    expect(m.x.coordinates.map((c) => c.unsafeCandidate)).toEqual([
       0, 10, 10.015, 20,
     ]);
     const p = m.suspiciousClosePairs[0];
@@ -301,8 +307,8 @@ describe("B. suspicious close pairs", () => {
       state: "SUSPICIOUS",
     });
     expect(p.gapFt).toBeCloseTo(0.015, 12);
-    expect(p.lowerCandidate).toBe(10);
-    expect(p.upperCandidate).toBe(10.015);
+    expect(p.lowerUnsafeCandidate).toBe(10);
+    expect(p.upperUnsafeCandidate).toBe(10.015);
     expect(p.lowerEdge).toMatchObject({
       value: 10,
       segIndex: 4,
@@ -556,7 +562,9 @@ describe("D. determinism and invariance (M3, M4, M5, M7)", () => {
         );
         b.x.coordinates.forEach((c, i) =>
           expect(
-            Math.abs(c.candidate - (a.x.coordinates[i].candidate + dx)),
+            Math.abs(
+              c.unsafeCandidate - (a.x.coordinates[i].unsafeCandidate + dx),
+            ),
           ).toBeLessThan(1e-6),
         );
       }
@@ -593,8 +601,8 @@ describe("D. determinism and invariance (M3, M4, M5, M7)", () => {
     ];
     const a = build(base),
       b = build(dup);
-    expect(b.x.coordinates.map((c) => c.candidate)).toEqual(
-      a.x.coordinates.map((c) => c.candidate),
+    expect(b.x.coordinates.map((c) => c.unsafeCandidate)).toEqual(
+      a.x.coordinates.map((c) => c.unsafeCandidate),
     );
     expect(b.x.coordinates[1].sources.length).toBeGreaterThan(
       a.x.coordinates[1].sources.length,
@@ -624,7 +632,7 @@ describe("D. determinism and invariance (M3, M4, M5, M7)", () => {
     const base = box([14, 6, 10]);
     for (const segs of [base, [...base].reverse(), shuffled(base, rng(3))]) {
       const m = build(segs);
-      expect(m.x.coordinates.map((c) => [c.id, c.candidate])).toEqual([
+      expect(m.x.coordinates.map((c) => [c.id, c.unsafeCandidate])).toEqual([
         [0, 0],
         [1, 6],
         [2, 10],
@@ -934,7 +942,8 @@ describe("F. no production use", () => {
         else if (
           /\.(ts|tsx|js|mjs|cjs)$/.test(name) &&
           !p.endsWith("room-grid-coordinates.ts") &&
-          !p.endsWith("room-grid-coordinates.test.ts")
+          !p.endsWith("room-grid-coordinates.test.ts") &&
+          !p.endsWith("room-grid-coordinates.s2b0.test.ts")
         )
           if (readFileSync(p, "utf8").includes("room-grid-coordinates"))
             hits.push(p);
@@ -1029,7 +1038,7 @@ describe("G. audit regression tests", () => {
   it("N8: an aligned segment contributes its midpoint, whatever its endpoint direction", () => {
     const valueOf = (m: CoordinateModel) =>
       m.x.coordinates.find((c) => c.sources.some((s) => s.segIndex === 4))!
-        .candidate;
+        .unsafeCandidate;
     const forward = build([...box(), S(5, 0, 5.006, 10)]);
     const backward = build([...box(), S(5.006, 10, 5, 0)]);
     expect(valueOf(forward)).toBeCloseTo(5.003, 12);

@@ -19,4 +19,4 @@ export {
   roomGridSize,
   safeCellCount,
 } from "./room-grid";
-export type { RoomGridSize } from "./room-grid";
+export type { CoordinateQuantizer, RoomGridSize } from "./room-grid";
