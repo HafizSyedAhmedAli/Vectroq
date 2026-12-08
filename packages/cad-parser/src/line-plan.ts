@@ -9,8 +9,11 @@ import {
   EPS,
   key,
   assertRoomGridWithinLimit,
+  quantizeSegments,
+  resolveCoordinateQuantizer,
   resolveMaxRoomGridCells,
-  roomGridSize,
+  roomGridSizeOfQuantized,
+  type CoordinateQuantizer,
 } from "./room-grid";
 
 export interface Seg {
@@ -320,6 +323,20 @@ export interface RoomDetectionOptions {
    * modified. Strictly aligned plans give identical results either way.
    */
   nearAxis?: boolean;
+  /**
+   * Stage 3c-2c S2b-0. How coordinates become grid lines. Default (omitted): the legacy
+   * 0.01 ft `key`, i.e. exactly the previous behaviour. One quantizer is used for EVERY
+   * coordinate operation of a call: it runs ONCE per endpoint coordinate (a snapshot, see
+   * quantizeSegments) and the size guard, the grid lines and the wall-to-line lookups
+   * (including near-axis band ends) all read that snapshot, so an impure quantizer cannot
+   * make them disagree. Every result must be a finite number (TypeError / RangeError
+   * otherwise, before any grid exists). Label lookup compares the raw label coordinate
+   * against those same grid lines. Wall SPAN bounds are still raw: see the KNOWN SEAM note
+   * in gridRooms. Nothing in production supplies this yet.
+   * A non-function throws TypeError; a quantizer that throws (identity on a non-finite
+   * value) propagates its error.
+   */
+  quantizer?: CoordinateQuantizer;
 }
 
 /**
@@ -332,6 +349,8 @@ export function detectRoomsFromWallSegments(
   labels: Label[],
   opts: RoomDetectionOptions = {},
 ): RoomDetection {
+  // Validated up front so a bad quantizer fails the same way on every path.
+  resolveCoordinateQuantizer(opts.quantizer);
   if (segs.length === 0) return { status: "NO_SEGMENTS", rooms: [] };
   const axis = analyzeAxisAlignment(segs, { nearAxis: opts.nearAxis === true });
   if (!axis.aligned) return { status: "NOT_AXIS_ALIGNED", rooms: [], axis };
@@ -355,14 +374,21 @@ function gridRooms(
   opts: RoomDetectionOptions,
   bandLabels: LabelInBand[] = [],
 ): Room[] {
+  // ONE quantization snapshot for the whole call (S2b-0 correction): the quantizer runs
+  // exactly once per endpoint coordinate, inside quantizeSegments, and every result is
+  // validated there. The guard, the grid lines and the lookups below all read `qs`; the
+  // quantizer is never called again, so they cannot observe different values even if it is
+  // impure. Invalid results throw before any grid or room geometry exists. `key` must not
+  // appear below this line.
+  const qs = quantizeSegments(segs, opts.quantizer);
   assertRoomGridWithinLimit(
-    roomGridSize(segs),
+    roomGridSizeOfQuantized(qs),
     resolveMaxRoomGridCells(opts.maxCells),
   );
-  const xs = [...new Set(segs.flatMap((s) => [key(s.x1), key(s.x2)]))].sort(
+  const xs = [...new Set(qs.flatMap((t) => [t.x1, t.x2]))].sort(
     (a, b) => a - b,
   );
-  const ys = [...new Set(segs.flatMap((s) => [key(s.y1), key(s.y2)]))].sort(
+  const ys = [...new Set(qs.flatMap((t) => [t.y1, t.y2]))].sort(
     (a, b) => a - b,
   );
   const nx = xs.length - 1,
@@ -382,7 +408,21 @@ function gridRooms(
   // Stage 3c-2b: solid[c] marks cells covered by a near-axis wall's barrier band.
   // Allocated only when the relaxed gate is on, so the strict path is unchanged.
   const solid = opts.nearAxis === true ? new Uint8Array(nx * ny) : undefined;
-  for (const s of segs) {
+  // KNOWN SEAM (S2b-0, documented limitation -- do not change here): a wall's LINE is looked
+  // up with its quantized value (`t`), but its SPAN (`lo`/`hi`) is compared against the grid
+  // lines as RAW segment bounds with the fixed legacy EPS tolerance. For the legacy
+  // quantizer (0.01 ft rounding fits inside EPS) and for the identity quantizer on segments
+  // whose endpoints already ARE the lines, raw == quantized and the two agree. For any other
+  // quantizer applied to RAW, non-canonical segments they do not: with a 0.5 ft quantizer a
+  // wall from y 0.2 to 5.8 sits on lines 0..6 yet its raw span 0.2..5.8 does not cover them,
+  // so the wall silently fails to block and rooms merge (reproduced in
+  // room-grid-quantizer.test.ts, section G). S2b-1 MUST either substitute canonical
+  // coordinates into copies of the segments before using the identity quantizer (so raw ==
+  // canonical), or deliberately quantize `lo`/`hi` with the same snapshot. Until then only
+  // the legacy quantizer may reach production.
+  for (let si = 0; si < segs.length; si++) {
+    const s = segs[si];
+    const t = qs[si];
     const legacyV = Math.abs(s.x1 - s.x2) < EPS;
     const legacyH = !legacyV && Math.abs(s.y1 - s.y2) < EPS;
     if (solid && !legacyV && !legacyH) {
@@ -394,8 +434,8 @@ function gridRooms(
       // cannot become a room.
       const vertical = classifyAxis(s).axis === "V";
       if (vertical) {
-        const a1 = xs.indexOf(key(s.x1)),
-          a2 = xs.indexOf(key(s.x2));
+        const a1 = xs.indexOf(t.x1),
+          a2 = xs.indexOf(t.x2);
         const lo = Math.min(s.y1, s.y2),
           hi = Math.max(s.y1, s.y2);
         for (let j = 0; j < ny; j++)
@@ -406,8 +446,8 @@ function gridRooms(
                 solid[cell(i, j)] = 1;
           }
       } else {
-        const b1 = ys.indexOf(key(s.y1)),
-          b2 = ys.indexOf(key(s.y2));
+        const b1 = ys.indexOf(t.y1),
+          b2 = ys.indexOf(t.y2);
         const lo = Math.min(s.x1, s.x2),
           hi = Math.max(s.x1, s.x2);
         for (let i = 0; i < nx; i++)
@@ -419,13 +459,13 @@ function gridRooms(
           }
       }
     } else if (legacyV) {
-      const a = xs.indexOf(key(s.x1));
+      const a = xs.indexOf(t.x1);
       const lo = Math.min(s.y1, s.y2),
         hi = Math.max(s.y1, s.y2);
       for (let j = 0; j < ny; j++)
         if (ys[j] >= lo - EPS && ys[j + 1] <= hi + EPS) blockedV[a][j] = true;
     } else {
-      const b = ys.indexOf(key(s.y1));
+      const b = ys.indexOf(t.y1);
       const lo = Math.min(s.x1, s.x2),
         hi = Math.max(s.x1, s.x2);
       for (let i = 0; i < nx; i++)

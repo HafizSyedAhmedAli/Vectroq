@@ -13,9 +13,12 @@
 //
 // THE CRITICAL RULE. A flagged cluster (UNRESOLVED / SPLIT) or a coordinate in a suspicious
 // close pair is never exposed as a trusted number. Every coordinate carries its S1 status
-// and its own `safeForCanonicalUse` flag; its numeric value is called `candidate` on
-// purpose. Plain numbers appear only in `canonicalLines`, which is null unless the WHOLE
-// model is usable, and in `safeCandidateOf()`, which returns undefined for anything unsafe.
+// and its own `safeForCanonicalUse` flag; its numeric value is called `unsafeCandidate` on
+// purpose (S2b-0: it was `candidate`) and is DIAGNOSTIC ONLY, as is `unsafeCandidateOf()`.
+// Plain numbers to build with appear only in `canonicalLines`, which is null unless the
+// WHOLE model is usable, in `safeCandidateOf()` and in `mapSegment()`/`mapSegments()`. All
+// three fail closed plan-wide: an unusable model (any status but CANONICAL) yields none,
+// even for a coordinate whose own cluster is clean.
 //
 // TWO SEPARATE QUESTIONS (kept apart on purpose)
 //   1. Is this coordinate safe?   `AxisCoordinate.safeForCanonicalUse`
@@ -197,10 +200,13 @@ export interface AxisCoordinate {
   readonly status: AxisClusterStatus;
   readonly ambiguity: AxisAmbiguity | null;
   /**
-   * The S1 representative. A CANDIDATE, not a trusted coordinate: use it only when
-   * `safeForCanonicalUse` is true (or through `safeCandidateOf` / `canonicalLines`).
+   * DIAGNOSTIC ONLY. The S1 representative of this cluster, present even when the cluster
+   * (or the whole model) is unusable. It is named `unsafe...` so it cannot be mistaken for a
+   * production coordinate: the only ways to obtain a coordinate to BUILD with are
+   * `safeCandidateOf` (whole model usable AND this cluster safe) and `canonicalLines` /
+   * `mapSegment` (both null / failed unless the whole model is usable).
    */
-  readonly candidate: number;
+  readonly unsafeCandidate: number;
   readonly min: number;
   readonly max: number;
   readonly diameter: number;
@@ -227,8 +233,9 @@ export interface CoordinateClosePair {
   readonly upperId: number;
   /** upper.min - lower.max (ft). */
   readonly gapFt: number;
-  readonly lowerCandidate: number;
-  readonly upperCandidate: number;
+  /** DIAGNOSTIC ONLY (see AxisCoordinate.unsafeCandidate). */
+  readonly lowerUnsafeCandidate: number;
+  readonly upperUnsafeCandidate: number;
   /** The source that defines the lower side of the gap (the largest value of the lower cluster). */
   readonly lowerEdge: AxisSource;
   /** The source that defines the upper side of the gap (the smallest value of the upper cluster). */
@@ -300,6 +307,63 @@ export interface AxisCoordinateModel {
   readonly resolutionLimited: boolean;
 }
 
+/** Why a segment could not be mapped. Structured; callers must not parse text. */
+export type SegmentMappingFailureReason =
+  /** The WHOLE model is not usable (plan-wide policy: no segment maps from an unusable model). */
+  | "MODEL_UNUSABLE"
+  /** `segIndex` is not an integer in [0, segment count). */
+  | "SEGMENT_INDEX_INVALID"
+  /** The segment contributed no (or an inconsistent set of) coordinates to the model. */
+  | "SEGMENT_NOT_MAPPED"
+  /** A coordinate of the segment has no cluster, or its cluster is not safe. */
+  | "COORDINATE_NOT_SAFE"
+  /** The caller supplied malformed provenance for this segment (or for the whole input). */
+  | "PROVENANCE_INVALID";
+
+export interface SegmentMappingFailure {
+  readonly ok: false;
+  /** The requested index when it was a valid integer, else null. */
+  readonly segIndex: number | null;
+  readonly reason: SegmentMappingFailureReason;
+}
+
+/** One endpoint of a mapped segment: the canonical point and the clusters it came from. */
+export interface MappedEndpoint {
+  /** 0 = (x1, y1), 1 = (x2, y2) of the ORIGINAL segment (direction is never normalised). */
+  readonly endpoint: 0 | 1;
+  readonly x: number;
+  readonly y: number;
+  readonly xClusterId: number;
+  readonly yClusterId: number;
+}
+
+export interface SegmentMappingSuccess {
+  readonly ok: true;
+  /** Index into the `segs` the model was built from. */
+  readonly segIndex: number;
+  /** Both endpoints, canonical. A success is never partial: every coordinate is mapped. */
+  readonly endpoints: readonly [MappedEndpoint, MappedEndpoint];
+  /** The same two points as a segment (x1,y1 = endpoint 0; x2,y2 = endpoint 1). A new object. */
+  readonly segment: CoordSeg;
+  /** Why each axis' value exists: ENDPOINT, ALIGNED_MID (both endpoints share one value) or BAND_END. */
+  readonly roles: { readonly x: SourceRole; readonly y: SourceRole };
+  /** The model's own source entries that support this mapping (1 for ALIGNED_MID, 2 otherwise, per axis). */
+  readonly sources: {
+    readonly x: readonly AxisSource[];
+    readonly y: readonly AxisSource[];
+  };
+  /** Provenance exactly as supplied; null when it was not supplied. Never invented. */
+  readonly entityIndex: number | null;
+  readonly aliasRawIndices: readonly number[] | null;
+}
+
+export type SegmentMapping = SegmentMappingSuccess | SegmentMappingFailure;
+
+/** All-or-nothing mapping of every segment. The first failure (lowest index) is returned alone. */
+export type SegmentMappingBatch =
+  | { readonly ok: true; readonly segments: readonly SegmentMappingSuccess[] }
+  | SegmentMappingFailure;
+
 export interface CoordinateModel {
   readonly status: CoordinateModelStatus;
   /** True only when status is CANONICAL: the grid may be built from `canonicalLines`. */
@@ -331,8 +395,30 @@ export interface CoordinateModel {
   };
   /** Cluster id of a value on an axis (undefined for a value not collected). Carries no trust. Throws TypeError for an axis other than "x" / "y". */
   idOf(axis: CoordAxis, value: number): number | undefined;
-  /** The candidate for a value, ONLY if that coordinate is safe; undefined otherwise. */
+  /**
+   * The coordinate to BUILD with for a value, or undefined. Returns a number ONLY when (1) the
+   * whole model is usable (plan-wide policy), (2) the value is one that was collected, and
+   * (3) its cluster is CANONICAL and in no suspicious close pair. Undefined (the explicit
+   * failure) for every other status, an unknown, non-finite or non-number value. Throws
+   * TypeError for an axis other than "x" / "y".
+   */
   safeCandidateOf(axis: CoordAxis, value: number): number | undefined;
+  /**
+   * DIAGNOSTIC ONLY: the S1 representative of the value's cluster, whatever its status and
+   * whatever the model's status. Never use it as a production coordinate. Undefined for a
+   * value that was not collected. Throws TypeError for an invalid axis.
+   */
+  unsafeCandidateOf(axis: CoordAxis, value: number): number | undefined;
+  /**
+   * Maps ONE input segment (by its index in the `segs` the model was built from) onto the
+   * canonical coordinates. Fails, never partially succeeds: see SegmentMappingFailureReason.
+   * The whole-model usability check runs first. Pure and deterministic; the returned objects
+   * are frozen and never alias mutable model state. A malformed index is a failure result,
+   * not an exception.
+   */
+  mapSegment(segIndex: number): SegmentMapping;
+  /** mapSegment for every segment, all or nothing (first failure by index is returned). */
+  mapSegments(): SegmentMappingBatch;
 }
 
 /** The legacy axis test of the existing grid (room-grid EPS, 0.01 ft). */
@@ -522,6 +608,19 @@ const EMPTY_AXIS = (axis: CoordAxis): AxisCoordinateModel =>
     resolutionLimited: false,
   });
 
+/** The collected sources of one segment, per axis (1 ALIGNED_MID, or endpoint 0 then 1). */
+interface SegSources {
+  x: AxisSource[];
+  y: AxisSource[];
+}
+
+const SOURCE_DIAGNOSTICS: ReadonlySet<CoordinateDiagnosticCode> = new Set([
+  "SOURCE_LENGTH_MISMATCH",
+  "SOURCE_ENTITY_INDEX_INVALID",
+  "SOURCE_ALIAS_INVALID",
+  "SOURCE_ENTRY_INVALID",
+]);
+
 function finish(
   base: {
     options: CoordinateModel["options"];
@@ -532,9 +631,14 @@ function finish(
     counts: Map<string, number>;
     grid: CanonicalGridSize;
   },
-  safeOf: (axis: CoordAxis, value: number) => number | undefined,
-  idOf: (axis: CoordAxis, value: number) => number | undefined,
+  lookups: {
+    safeOf: (axis: CoordAxis, value: number) => number | undefined;
+    unsafeOf: (axis: CoordAxis, value: number) => number | undefined;
+    idOf: (axis: CoordAxis, value: number) => number | undefined;
+    segSources: readonly (SegSources | undefined)[];
+  },
 ): CoordinateModel {
+  const { safeOf, unsafeOf, idOf, segSources } = lookups;
   const reasons: CoordinateModelReason[] = [];
   for (const code of REASON_ORDER)
     for (const axis of [null, "x", "y"] as const) {
@@ -550,6 +654,100 @@ function finish(
   const usable = status === "CANONICAL";
   const all = [...base.x.coordinates, ...base.y.coordinates];
   const pairs = [...base.x.closePairs, ...base.y.closePairs];
+  const diagnostics = Object.freeze(
+    [...base.diagnostics]
+      .sort(
+        (a, b) =>
+          (a.code < b.code ? -1 : a.code > b.code ? 1 : 0) ||
+          (a.segIndex ?? -1) - (b.segIndex ?? -1),
+      )
+      .map((d) => Object.freeze({ ...d })),
+  );
+  const mapSegmentOf = (segIndex: unknown): SegmentMapping => {
+    const fail = (reason: SegmentMappingFailureReason): SegmentMappingFailure =>
+      Object.freeze({
+        ok: false as const,
+        segIndex: isIndex(segIndex) ? segIndex : null,
+        reason,
+      });
+    // The whole-model check comes first: no segment maps from an unusable model.
+    if (!usable) return fail("MODEL_UNUSABLE");
+    if (!isIndex(segIndex) || segIndex >= segSources.length)
+      return fail("SEGMENT_INDEX_INVALID");
+    // Malformed provenance is rejected, never skipped and never read as "none".
+    if (
+      diagnostics.some(
+        (d) =>
+          SOURCE_DIAGNOSTICS.has(d.code) &&
+          (d.segIndex === null || d.segIndex === segIndex),
+      )
+    )
+      return fail("PROVENANCE_INVALID");
+    const rec = segSources[segIndex];
+    if (rec === undefined) return fail("SEGMENT_NOT_MAPPED");
+    const axes: Record<
+      CoordAxis,
+      { ids: [number, number]; vals: [number, number]; srcs: AxisSource[] }
+    > = {} as never;
+    for (const axis of ["x", "y"] as const) {
+      const srcs = rec[axis];
+      const shapeOk =
+        (srcs.length === 1 &&
+          srcs[0].endpoint === "MID" &&
+          srcs[0].role === "ALIGNED_MID") ||
+        (srcs.length === 2 &&
+          srcs[0].endpoint === 0 &&
+          srcs[1].endpoint === 1 &&
+          srcs[0].role === srcs[1].role &&
+          srcs[0].role !== "ALIGNED_MID");
+      if (!shapeOk) return fail("SEGMENT_NOT_MAPPED");
+      const raw: [number, number] =
+        srcs.length === 1
+          ? [srcs[0].value, srcs[0].value]
+          : [srcs[0].value, srcs[1].value];
+      const vals: [number, number] = [0, 0];
+      const ids: [number, number] = [0, 0];
+      for (const e of [0, 1] as const) {
+        const id = idOf(axis, raw[e]);
+        const v = safeOf(axis, raw[e]);
+        if (id === undefined || v === undefined)
+          return fail("COORDINATE_NOT_SAFE");
+        ids[e] = id;
+        vals[e] = v;
+      }
+      axes[axis] = { ids, vals, srcs };
+    }
+    const endpoint = (e: 0 | 1): MappedEndpoint =>
+      Object.freeze({
+        endpoint: e,
+        x: axes.x.vals[e],
+        y: axes.y.vals[e],
+        xClusterId: axes.x.ids[e],
+        yClusterId: axes.y.ids[e],
+      });
+    const e0 = endpoint(0),
+      e1 = endpoint(1);
+    const first = axes.x.srcs[0];
+    return Object.freeze({
+      ok: true as const,
+      segIndex,
+      endpoints: Object.freeze([e0, e1]) as readonly [
+        MappedEndpoint,
+        MappedEndpoint,
+      ],
+      segment: Object.freeze({ x1: e0.x, y1: e0.y, x2: e1.x, y2: e1.y }),
+      roles: Object.freeze({
+        x: axes.x.srcs[0].role,
+        y: axes.y.srcs[0].role,
+      }),
+      sources: Object.freeze({
+        x: Object.freeze([...axes.x.srcs]),
+        y: Object.freeze([...axes.y.srcs]),
+      }),
+      entityIndex: first.entityIndex,
+      aliasRawIndices: first.aliasRawIndices,
+    });
+  };
   const model: CoordinateModel = {
     status,
     usable,
@@ -559,8 +757,8 @@ function finish(
     y: base.y,
     canonicalLines: usable
       ? Object.freeze({
-          x: Object.freeze(base.x.coordinates.map((c) => c.candidate)),
-          y: Object.freeze(base.y.coordinates.map((c) => c.candidate)),
+          x: Object.freeze(base.x.coordinates.map((c) => c.unsafeCandidate)),
+          y: Object.freeze(base.y.coordinates.map((c) => c.unsafeCandidate)),
         })
       : null,
     ambiguousClusters: Object.freeze(
@@ -577,23 +775,34 @@ function finish(
       base.invalidCoordinates.map((c) => Object.freeze({ ...c })),
     ),
     grid: base.grid,
-    diagnostics: Object.freeze(
-      [...base.diagnostics]
-        .sort(
-          (a, b) =>
-            (a.code < b.code ? -1 : a.code > b.code ? 1 : 0) ||
-            (a.segIndex ?? -1) - (b.segIndex ?? -1),
-        )
-        .map((d) => Object.freeze({ ...d })),
-    ),
+    diagnostics,
     options: base.options,
     idOf: (axis: CoordAxis, value: number) => {
       assertAxis(axis, "idOf");
       return idOf(axis, value);
     },
+    // Plan-wide policy: a coordinate of an unusable model is never safe, even when its own
+    // cluster is clean (a neighbour may be ambiguous, or the grid too large).
     safeCandidateOf: (axis: CoordAxis, value: number) => {
       assertAxis(axis, "safeCandidateOf");
-      return safeOf(axis, value);
+      return usable ? safeOf(axis, value) : undefined;
+    },
+    unsafeCandidateOf: (axis: CoordAxis, value: number) => {
+      assertAxis(axis, "unsafeCandidateOf");
+      return unsafeOf(axis, value);
+    },
+    mapSegment: (segIndex: number) => mapSegmentOf(segIndex),
+    mapSegments: () => {
+      // Checked here too: an ineligible model collected no segments, so the loop below
+      // would otherwise "succeed" with an empty list.
+      if (!usable) return mapSegmentOf(-1) as SegmentMappingFailure;
+      const out: SegmentMappingSuccess[] = [];
+      for (let i = 0; i < segSources.length; i++) {
+        const r = mapSegmentOf(i);
+        if (!r.ok) return r;
+        out.push(r);
+      }
+      return Object.freeze({ ok: true as const, segments: Object.freeze(out) });
     },
   };
   return Object.freeze(model);
@@ -655,6 +864,12 @@ export function buildCoordinateModel(
     grid: grid0,
   };
   const none = () => undefined;
+  const noLookups = {
+    safeOf: none,
+    unsafeOf: none,
+    idOf: none,
+    segSources: [] as (SegSources | undefined)[],
+  };
 
   // Fail closed: eligibility is decided before any segment is looked at.
   if (context === undefined || context === null) bump("CONTEXT_MISSING", null);
@@ -662,10 +877,10 @@ export function buildCoordinateModel(
     if (context.mode !== "B") bump("NOT_MODE_B", null);
     if (context.unitTrusted !== true) bump("UNTRUSTED_UNIT", null);
   }
-  if (counts.size > 0) return finish(emptyBase, none, none);
+  if (counts.size > 0) return finish(emptyBase, noLookups);
   if (segs.length === 0) {
     bump("NO_SEGMENTS", null);
-    return finish(emptyBase, none, none);
+    return finish(emptyBase, noLookups);
   }
 
   const { prov, identityTrusted } = provenanceFor(
@@ -774,9 +989,21 @@ export function buildCoordinateModel(
     const id = canon[axis].idOf(value);
     if (id === undefined) return undefined;
     const c = axisModels[axis].coordinates[id];
-    return c.safeForCanonicalUse ? c.candidate : undefined;
+    return c.safeForCanonicalUse ? c.unsafeCandidate : undefined;
   };
   const idOf = (axis: CoordAxis, value: number) => canon[axis].idOf(value);
+  const unsafeOf = (axis: CoordAxis, value: number): number | undefined => {
+    const id = canon[axis].idOf(value);
+    return id === undefined
+      ? undefined
+      : axisModels[axis].coordinates[id].unsafeCandidate;
+  };
+  const segSources = segs.map((): SegSources | undefined => undefined);
+  for (const axis of ["x", "y"] as const)
+    for (const src of collected[axis]) {
+      const rec = (segSources[src.segIndex] ??= { x: [], y: [] });
+      rec[axis].push(src);
+    }
 
   return finish(
     {
@@ -788,8 +1015,7 @@ export function buildCoordinateModel(
       counts,
       grid,
     },
-    safeOf,
-    idOf,
+    { safeOf, unsafeOf, idOf, segSources },
   );
 }
 
@@ -822,7 +1048,7 @@ function buildAxis(
       id: k.id,
       status: k.status,
       ambiguity: k.ambiguity,
-      candidate: k.representative,
+      unsafeCandidate: k.representative,
       min: k.min,
       max: k.max,
       diameter: k.diameter,
@@ -858,8 +1084,8 @@ function buildAxis(
         lowerId: a.id,
         upperId: b.id,
         gapFt: gap,
-        lowerCandidate: a.candidate,
-        upperCandidate: b.candidate,
+        lowerUnsafeCandidate: a.unsafeCandidate,
+        upperUnsafeCandidate: b.unsafeCandidate,
         lowerEdge: a.sources[a.sources.length - 1],
         upperEdge: b.sources[0],
         state,

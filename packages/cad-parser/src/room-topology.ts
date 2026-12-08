@@ -29,7 +29,20 @@ import {
   type Label,
   type Seg,
 } from "./line-plan";
-import { key, roomGridSize } from "./room-grid";
+import { key, legacyQuantizer, roomGridSize } from "./room-grid";
+
+// Stage 3c-2c S2b-0 -- QUANTIZER SEAM (junction snapping stays on the legacy lattice).
+// Every coordinate comparison in this file uses the legacy 0.01 ft `key`: straddle and
+// extension checks (keyed extension, isH/isV), the room-shape / coverage helpers that match
+// a wall to a grid line, and the ledger matching. They are NOT parameterised, because a
+// snap decision made on one lattice and verified on another could accept a snap the grid
+// does not honour. So the two grid calls the planner makes (room detection and
+// roomGridSize) are pinned to `legacyQuantizer` EXPLICITLY below: the planner and the grid
+// cannot differ within one snapping operation, and a future caller-supplied quantizer on
+// RoomDetectionOptions cannot reach this path by accident.
+// S2b-3 will need to thread ONE quantizer through: keyedExtension / straddle helpers
+// (key at the "NO_KEYED_EXTENSION" check and isH/isV), the room-rect coverage helpers
+// that call key() on span ends, and these four grid calls. Until then: legacy only.
 import type { EndpointDecision, TopologyLedger } from "./topology";
 
 export const ROOM_TOPOLOGY_DEFAULTS = {
@@ -665,8 +678,9 @@ export function planRoomTopology(
   const asDrawn = roomsFromWallSegments(legacySegs as Seg[], labels, {
     maxCells: cfg.hardLimit,
     nearAxis: input.unitTrusted === true,
+    quantizer: legacyQuantizer,
   });
-  const drawnCells = roomGridSize(legacySegs).cells;
+  const drawnCells = roomGridSize(legacySegs, legacyQuantizer).cells;
   const base = (
     status: RoomTopologyStatus,
     extra: Partial<RoomTopologyResult> = {},
@@ -709,10 +723,11 @@ export function planRoomTopology(
   for (let round = 0; ; round++) {
     if (accepted.length === 0) return fallback("ALL_ROLLED_BACK");
     const segs = applySnaps(legacySegs, accepted);
-    candidateCells = roomGridSize(segs).cells;
+    candidateCells = roomGridSize(segs, legacyQuantizer).cells;
     if (candidateCells > cfg.budget) return fallback("CANDIDATE_OVER_BUDGET");
     const rooms = roomsFromWallSegments(segs, labels, {
       maxCells: cfg.hardLimit,
+      quantizer: legacyQuantizer,
     });
     const bad = newThinRooms(drawnInfo, rooms, cfg.thin);
     if (bad.length === 0) {
