@@ -31,10 +31,14 @@ const FIX = [
 ];
 
 describe("blog posts", () => {
-  it("ships with no placeholder posts", () => {
-    expect(POSTS).toEqual([]);
-    expect(getAllPosts()).toEqual([]);
-    expect(getFeaturedPost()).toBeUndefined();
+  it("ships posts with unique slugs and valid dates and categories", () => {
+    const slugs = POSTS.map((x) => x.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const x of POSTS) {
+      expect(x.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(BLOG_CATEGORIES).toContain(x.category);
+      expect(x.readMinutes).toBeGreaterThan(0);
+    }
   });
 
   it("has valid categories", () => {

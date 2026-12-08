@@ -106,6 +106,62 @@ export default async function BlogPostPage({
                       {b.text}
                     </h2>
                   );
+                case "h3":
+                  return (
+                    <h3
+                      key={i}
+                      className="mt-8 text-xl font-bold text-brand-black dark:text-white"
+                    >
+                      {b.text}
+                    </h3>
+                  );
+                case "table":
+                  return (
+                    <div
+                      key={i}
+                      className="mt-6 overflow-x-auto rounded-2xl border border-stone-200 dark:border-white/10"
+                    >
+                      <table className="w-full min-w-[420px] text-sm">
+                        <thead className="bg-stone-50 text-left text-xs font-semibold text-stone-500 dark:bg-white/5 dark:text-slate-400">
+                          <tr>
+                            {b.headers.map((h) => (
+                              <th key={h} className="px-4 py-3">
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {b.rows.map((row, r) => (
+                            <tr
+                              key={r}
+                              className="border-t border-stone-100 text-stone-700 dark:border-white/10 dark:text-slate-200"
+                            >
+                              {row.map((cell, c) => (
+                                <td key={c} className="px-4 py-3">
+                                  {cell}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                case "callout":
+                  return (
+                    <div
+                      key={i}
+                      className="mt-6 rounded-2xl border border-blue-200 bg-blue-50/60 p-5 dark:border-blue-400/20 dark:bg-blue-500/10"
+                    >
+                      <p className="font-bold text-brand-black dark:text-white">
+                        {b.title}
+                      </p>
+                      <p className="mt-1 text-stone-600 dark:text-slate-300">
+                        {b.text}
+                      </p>
+                    </div>
+                  );
                 case "ul":
                   return (
                     <ul
