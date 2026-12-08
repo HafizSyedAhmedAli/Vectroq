@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, List, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, List, Rocket } from "lucide-react";
 import { BlogFooter, BlogHeader } from "@/components/blog/BlogChrome";
 import { CategoryBadge } from "@/components/blog/BlogCard";
 import { BlogCover } from "@/components/blog/BlogCover";
+import { Inline } from "@/components/blog/Inline";
 import { ShareSaveButtons } from "@/components/blog/ShareSaveButtons";
 import {
   POSTS,
@@ -125,7 +126,10 @@ export default async function BlogPostPage({
                         <thead className="bg-stone-50 text-left text-xs font-semibold text-stone-500 dark:bg-white/5 dark:text-slate-400">
                           <tr>
                             {b.headers.map((h) => (
-                              <th key={h} className="px-4 py-3">
+                              <th
+                                key={h}
+                                className={`px-4 py-3 ${b.align?.[b.headers.indexOf(h)] === "right" ? "text-right" : ""}`}
+                              >
                                 {h}
                               </th>
                             ))}
@@ -138,8 +142,11 @@ export default async function BlogPostPage({
                               className="border-t border-stone-100 text-stone-700 dark:border-white/10 dark:text-slate-200"
                             >
                               {row.map((cell, c) => (
-                                <td key={c} className="px-4 py-3">
-                                  {cell}
+                                <td
+                                  key={c}
+                                  className={`px-4 py-3 ${b.align?.[c] === "right" ? "text-right" : ""}`}
+                                >
+                                  <Inline text={cell} />
                                 </td>
                               ))}
                             </tr>
@@ -169,9 +176,51 @@ export default async function BlogPostPage({
                       className="mt-4 list-disc space-y-2 pl-6 text-stone-600 dark:text-slate-300"
                     >
                       {b.items.map((it) => (
-                        <li key={it}>{it}</li>
+                        <li key={it}>
+                          <Inline text={it} />
+                        </li>
                       ))}
                     </ul>
+                  );
+                case "ol":
+                  return (
+                    <ol
+                      key={i}
+                      className="mt-4 list-decimal space-y-2 pl-6 text-stone-600 dark:text-slate-300"
+                    >
+                      {b.items.map((it) => (
+                        <li key={it}>
+                          <Inline text={it} />
+                        </li>
+                      ))}
+                    </ol>
+                  );
+                case "checklist":
+                  return (
+                    <ul
+                      key={i}
+                      className="mt-4 space-y-3 text-stone-600 dark:text-slate-300"
+                    >
+                      {b.items.map((it) => (
+                        <li key={it} className="flex items-start gap-3">
+                          <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-brand/40 text-brand dark:border-blue-400/40 dark:text-blue-300">
+                            <Check className="size-3.5" />
+                          </span>
+                          <span>
+                            <Inline text={it} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                case "formula":
+                  return (
+                    <p
+                      key={i}
+                      className="mt-5 rounded-xl border border-blue-200 bg-blue-50/60 px-5 py-3 font-semibold text-brand-black dark:border-blue-400/20 dark:bg-blue-500/10 dark:text-white"
+                    >
+                      {b.text}
+                    </p>
                   );
                 case "cta":
                   return (
@@ -202,7 +251,7 @@ export default async function BlogPostPage({
                       key={i}
                       className="mt-4 text-lg leading-relaxed text-stone-600 dark:text-slate-300"
                     >
-                      {b.text}
+                      <Inline text={b.text} />
                     </p>
                   );
               }
