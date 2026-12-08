@@ -15,6 +15,7 @@ import {
   Share2,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { MobileNav } from "@/components/MobileNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CountUp } from "@/components/landing/CountUp";
 import { Reveal } from "@/components/landing/Reveal";
@@ -113,6 +114,14 @@ const PLANS = [
   },
 ];
 
+const NAV_LINKS = [
+  ["#product", "Product"],
+  ["#how", "How it works"],
+  ["#demo", "Sample BOQ"],
+  ["/blog", "Blog"],
+  ["#pricing", "Pricing"],
+] as const;
+
 const fadeUp = (delay: number) => ({ animationDelay: `${delay}ms` });
 
 // The logo is dark artwork; on the dark theme it is turned into a white mark.
@@ -163,13 +172,7 @@ export default function LandingPage() {
         <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-3 px-4">
           <BrandLogo brand={brand} className={logoCls} priority />
           <nav className="hidden items-center gap-8 text-sm font-medium text-stone-600 md:flex dark:text-slate-300">
-            {[
-              ["#product", "Product"],
-              ["#how", "How it works"],
-              ["#demo", "Sample BOQ"],
-              ["/blog", "Blog"],
-              ["#pricing", "Pricing"],
-            ].map(([href, label]) => (
+            {NAV_LINKS.map(([href, label]) => (
               <a
                 key={href}
                 href={href}
@@ -191,10 +194,11 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/login"
-              className="whitespace-nowrap text-sm font-medium text-stone-600 hover:text-brand dark:text-slate-300 dark:hover:text-white"
+              className="hidden whitespace-nowrap text-sm font-medium text-stone-600 hover:text-brand sm:inline dark:text-slate-300 dark:hover:text-white"
             >
               Log in
             </Link>
+            <MobileNav links={NAV_LINKS} />
           </div>
         </div>
       </header>

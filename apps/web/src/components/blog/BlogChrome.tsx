@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { MobileNav } from "@/components/MobileNav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { platformBrand as brand } from "@/lib/brand";
 
@@ -55,10 +56,11 @@ export function BlogHeader() {
           </Link>
           <Link
             href="/login"
-            className="whitespace-nowrap text-sm font-medium text-stone-600 hover:text-brand dark:text-slate-300 dark:hover:text-white"
+            className="hidden whitespace-nowrap text-sm font-medium text-stone-600 hover:text-brand sm:inline dark:text-slate-300 dark:hover:text-white"
           >
             Log in
           </Link>
+          <MobileNav links={NAV} activeLabel="Blog" />
         </div>
       </div>
     </header>
