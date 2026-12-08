@@ -85,7 +85,7 @@ export default async function BlogPostPage({
               </div>
             </div>
             <BlogCover
-              category={post.category}
+              seed={post.slug}
               className="aspect-[16/10] rounded-2xl border border-stone-200 dark:border-white/10"
             />
           </div>
@@ -207,7 +207,7 @@ export default async function BlogPostPage({
                 {related.map((r) => (
                   <li key={r.slug} className="flex gap-3 py-4 first:pt-0">
                     <BlogCover
-                      category={r.category}
+                      seed={r.slug}
                       className="size-20 shrink-0 rounded-lg"
                     />
                     <div className="min-w-0">

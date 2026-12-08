@@ -43,7 +43,7 @@ export default function BlogPage() {
         <div className="mx-auto max-w-6xl px-4 pb-16">
           <article className="group relative grid overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-brand/40 md:grid-cols-[1fr_1fr] dark:border-white/10 dark:bg-white/5">
             <BlogCover
-              category={featured.category}
+              seed={featured.slug}
               className="min-h-48 md:min-h-64"
             />
             <div className="flex flex-col p-6 sm:p-8">
