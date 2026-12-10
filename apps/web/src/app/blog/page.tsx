@@ -6,13 +6,10 @@ import { CategoryBadge } from "@/components/blog/BlogCard";
 import { BlogCover } from "@/components/blog/BlogCover";
 import { BlogEmpty } from "@/components/blog/BlogEmpty";
 import { BlogExplorer } from "@/components/blog/BlogExplorer";
-import {
-  formatPostDate,
-  getAllPosts,
-  getFeaturedPost,
-} from "@/lib/blog/posts";
+import { formatPostDate, getAllPosts, getFeaturedPost } from "@/lib/blog/posts";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/blog" },
   title: "Blog | Vectroq",
   description:
     "Practical insights on construction estimating, BOQs, CAD workflows and project planning.",
@@ -35,8 +32,8 @@ export default function BlogPage() {
               Ideas for <span className="text-brand">building smarter.</span>
             </h1>
             <p className="mt-4 max-w-xl text-lg text-stone-600 dark:text-slate-300">
-              Practical insights on construction estimating, BOQs, CAD
-              workflows and project planning.
+              Practical insights on construction estimating, BOQs, CAD workflows
+              and project planning.
             </p>
           </div>
         </section>

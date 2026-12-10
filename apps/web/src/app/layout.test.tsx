@@ -8,11 +8,12 @@ vi.mock("next/font/google", () => ({
 vi.mock("./globals.css", () => ({}));
 
 import RootLayout, { metadata } from "./layout";
+import { SITE_URL } from "@/lib/site";
 
 describe("Root layout", () => {
   it("sets the product metadata", () => {
     expect(metadata.title).toBe("Vectroq");
-    expect(String(metadata.metadataBase)).toBe("https://vectroq.vercel.app/");
+    expect(String(metadata.metadataBase)).toBe(`${SITE_URL}/`);
     expect(metadata.description).toMatch(/priced Bill of Quantities/);
   });
 
