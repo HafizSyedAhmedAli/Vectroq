@@ -1129,6 +1129,644 @@ export const POSTS: BlogPost[] = [
       ),
     ],
   },
+  {
+    slug: "construction-quantity-takeoff-guide",
+    title:
+      "Construction Quantity Takeoff: How to Calculate Quantities from Drawings",
+    excerpt:
+      "Learn what a construction quantity takeoff is, how to calculate quantities from drawings step by step, worked examples for floors, walls and concrete, and the mistakes to avoid.",
+    category: "Estimation & BOQ",
+    date: "2026-12-11",
+    readMinutes: 13,
+    author: AUTHOR,
+    cover: "/blogs/blog-3.png",
+    body: [
+      p(
+        "Before a construction project can be priced accurately, someone needs to determine exactly what must be built and how much work is involved.",
+      ),
+      p(
+        "How much concrete is required for the foundations? What is the total area of the walls? How many doors and windows are shown in the architectural drawings? How much flooring, plastering and reinforcement will the project require?",
+      ),
+      p(
+        "These questions are answered through a process called **construction quantity takeoff**.",
+      ),
+      p(
+        "A quantity takeoff converts information from construction drawings and specifications into measurable quantities. These quantities form the foundation of a bill of quantities (BOQ), construction cost estimate and material procurement plan.",
+      ),
+      p(
+        "However, calculating quantities is not simply a matter of measuring lines on a drawing. Estimators must understand drawing scales, dimensions, measurement units, construction specifications and the rules used to calculate different types of work.",
+      ),
+      p(
+        "In this guide, you will learn what a construction quantity takeoff is, how to perform one step by step, how to calculate common construction quantities, which mistakes to avoid and how digital tools can make the process more efficient.",
+      ),
+      h2("1. What Is a Construction Quantity Takeoff?"),
+      p(
+        "A construction quantity takeoff is the process of measuring and counting the work items required for a construction project using its drawings and specifications.",
+      ),
+      p(
+        "The purpose is to determine the quantities of different construction activities before assigning prices to them.",
+      ),
+      p("For example, a residential building may require measurements for:"),
+      {
+        type: "ul",
+        items: [
+          "Excavation and earthworks.",
+          "Concrete foundations and slabs.",
+          "Reinforcement steel.",
+          "Masonry walls and partitions.",
+          "Plastering and painting.",
+          "Flooring and ceiling finishes.",
+          "Doors and windows.",
+          "Electrical and plumbing installations.",
+        ],
+      },
+      p("Each item is measured using an appropriate unit."),
+      p(
+        "Some quantities are calculated by length, others by area or volume, while certain components are simply counted.",
+      ),
+      p("For example:"),
+      {
+        type: "table",
+        headers: ["Construction item", "Measurement type", "Typical unit"],
+        align: ["left", "left", "left"],
+        rows: [
+          ["Water supply pipes", "Length", "m"],
+          ["Wall plastering", "Area", "m²"],
+          ["Concrete foundations", "Volume", "m³"],
+          ["Doors", "Count", "No."],
+          ["Reinforcement steel", "Weight", "kg or tonnes"],
+          ["Flooring", "Area", "m²"],
+        ],
+      },
+      p(
+        "The final result is an organized list of quantities that can be priced and transferred into a BOQ.",
+      ),
+      h2("2. Quantity Takeoff vs. Material Takeoff vs. BOQ"),
+      p(
+        "These terms are often used together, but they represent different parts of the estimation process.",
+      ),
+      h3("Quantity takeoff (QTO)"),
+      p(
+        "A quantity takeoff measures the work shown in the construction documents.",
+      ),
+      p(
+        "For example, an estimator may calculate that a project contains 150 m² of wall construction or 25 m³ of concrete.",
+      ),
+      p("It focuses on identifying and measuring the project scope."),
+      h3("Material takeoff (MTO)"),
+      p(
+        "A material takeoff translates measured work into the materials required to complete it.",
+      ),
+      p(
+        "For example, a wall measurement may need to be converted into quantities of blocks, mortar, reinforcement, accessories and other materials depending on the construction system.",
+      ),
+      p(
+        "Material takeoffs may also account for packaging, cutting, overlaps and expected wastage.",
+      ),
+      h3("Bill of quantities (BOQ)"),
+      p(
+        "A BOQ organizes measured construction work into a structured document containing descriptions, units and quantities. A priced BOQ also includes unit rates and amounts.",
+      ),
+      p("The relationship is:"),
+      {
+        type: "formula",
+        text: "Construction drawings → Quantity takeoff → Material calculations and BOQ → Cost estimate",
+      },
+      p(
+        "Understanding these differences helps prevent confusion between the amount of work shown in the drawings and the amount of material that must actually be purchased.",
+      ),
+      h2("3. Documents Required Before Starting a Quantity Takeoff"),
+      p(
+        "Accurate measurement starts with complete and reliable project information.",
+      ),
+      p(
+        "Before beginning, collect the documents relevant to the scope being estimated.",
+      ),
+      h3("Architectural drawings"),
+      p(
+        "Architectural drawings provide information about the building layout, dimensions, room sizes, wall positions, doors, windows and other architectural elements.",
+      ),
+      p(
+        "They are particularly useful for measuring floor areas, wall lengths, openings and finishing requirements.",
+      ),
+      h3("Structural drawings"),
+      p(
+        "Structural drawings provide information about foundations, columns, beams, slabs, reinforcement and other structural components.",
+      ),
+      p("These details are essential when calculating structural quantities."),
+      h3("Mechanical, electrical and plumbing drawings"),
+      p("MEP drawings provide information about building services."),
+      p(
+        "Depending on the project, they may show electrical circuits, lighting points, switches, plumbing routes, drainage systems, ventilation and other installations.",
+      ),
+      h3("Specifications and schedules"),
+      p("Drawings do not always contain every detail needed for measurement."),
+      p(
+        "Specifications and schedules clarify material types, construction methods, dimensions, grades, finishes and performance requirements.",
+      ),
+      h3("Drawing revisions"),
+      p("Always identify which drawing revision is being used."),
+      p(
+        "If an architect changes a wall position, room dimension or opening size, measurements based on an older drawing may no longer be valid.",
+      ),
+      p(
+        "Record the drawing number and revision against the relevant takeoff information so that quantities can be checked and updated later.",
+      ),
+      h2("4. Understand the Main Measurement Methods"),
+      p(
+        "Different construction activities require different measurement methods.",
+      ),
+      p(
+        "Choosing the correct method is essential because using the wrong unit can produce incorrect quantities and pricing.",
+      ),
+      h3("Length measurement"),
+      p("Length is used for construction elements measured in one dimension."),
+      p("Examples include:"),
+      {
+        type: "ul",
+        items: [
+          "Pipes.",
+          "Electrical conduits.",
+          "Skirting.",
+          "Linear drainage.",
+          "Certain structural and finishing components.",
+        ],
+      },
+      p("The basic formula is:"),
+      { type: "formula", text: "Total length = Sum of individual lengths" },
+      p("For example, suppose a project contains three pipe runs:"),
+      { type: "ul", items: ["5 m", "8 m", "12 m"] },
+      p("The total measured length is:"),
+      { type: "formula", text: "5 + 8 + 12 = 25 m" },
+      h3("Area measurement"),
+      p("Area is used for elements measured across two dimensions."),
+      p("Common examples include:"),
+      {
+        type: "ul",
+        items: [
+          "Flooring.",
+          "Wall finishes.",
+          "Painting.",
+          "Plastering.",
+          "Roofing surfaces.",
+        ],
+      },
+      p("The basic formula is:"),
+      { type: "formula", text: "Area = Length × Width" },
+      p("For a rectangular floor measuring 8 m by 6 m:"),
+      { type: "formula", text: "8 × 6 = 48 m²" },
+      p("The floor area is 48 square metres."),
+      p(
+        "For wall finishes, the calculation may involve wall length multiplied by height, followed by deductions or adjustments according to the applicable measurement rules.",
+      ),
+      h3("Volume measurement"),
+      p(
+        "Volume is used for construction activities involving three dimensions.",
+      ),
+      p("Common examples include:"),
+      {
+        type: "ul",
+        items: [
+          "Concrete.",
+          "Excavation.",
+          "Filling.",
+          "Certain masonry or earthwork measurements.",
+        ],
+      },
+      p("The basic formula is:"),
+      { type: "formula", text: "Volume = Length × Width × Height" },
+      p("Suppose a rectangular concrete slab has:"),
+      {
+        type: "ul",
+        items: ["Length: 10 m", "Width: 6 m", "Thickness: 0.15 m"],
+      },
+      p("The volume is:"),
+      { type: "formula", text: "10 × 6 × 0.15 = 9 m³" },
+      p("The geometric concrete quantity is 9 cubic metres."),
+      p(
+        "The actual measured quantity and material order may differ depending on the specification, construction details and applicable measurement rules.",
+      ),
+      h3("Count measurement"),
+      p(
+        "Some construction components are measured by counting individual items.",
+      ),
+      p("Examples include:"),
+      {
+        type: "ul",
+        items: [
+          "Doors.",
+          "Windows.",
+          "Light fixtures.",
+          "Sanitary fittings.",
+          "Electrical switches.",
+          "Equipment units.",
+        ],
+      },
+      p(
+        "For example, if a drawing shows 12 doors, the takeoff quantity is 12 units, provided the door schedule and drawing information agree.",
+      ),
+      h3("Weight measurement"),
+      p(
+        "Certain materials are measured by weight rather than length, area or volume.",
+      ),
+      p("Reinforcement steel and structural steel are common examples."),
+      p(
+        "The quantity may be determined using bar schedules, member schedules, dimensions and applicable unit-weight information.",
+      ),
+      p(
+        "For reinforcement, a detailed calculation should consider bar diameter, length, shape, bends, laps and the project's reinforcement documentation.",
+      ),
+      h2("5. How to Perform a Construction Quantity Takeoff Step by Step"),
+      p(
+        "A consistent workflow makes quantity estimation easier to organize, review and repeat.",
+      ),
+      h3("Step 1: Review the complete drawing set"),
+      p(
+        "Start by reviewing all relevant architectural, structural and services drawings.",
+      ),
+      p(
+        "Understand the building layout and identify the construction activities included in the project.",
+      ),
+      p(
+        "Look for missing dimensions, conflicting details, unclear specifications and differences between drawing revisions.",
+      ),
+      p(
+        "Do not assume that a floor plan contains all the information needed to calculate structural or services quantities.",
+      ),
+      h3("Step 2: Confirm the drawing scale and dimensions"),
+      p(
+        "If you are measuring from a scaled drawing, verify that the scale is correct before taking measurements.",
+      ),
+      p(
+        "For digital drawings, check the units and known dimensions. For printed drawings, make sure the sheet has not been resized during printing.",
+      ),
+      p("A scale error can affect every measurement taken from that drawing."),
+      p(
+        "Whenever possible, use written dimensions rather than relying only on visual measurements.",
+      ),
+      h3("Step 3: Divide the project into construction categories"),
+      p("Organize the takeoff into sections."),
+      p("For example:"),
+      {
+        type: "ol",
+        items: [
+          "Site preparation.",
+          "Excavation and earthworks.",
+          "Foundations.",
+          "Structural work.",
+          "Masonry.",
+          "Roofing.",
+          "Finishing.",
+          "Electrical work.",
+          "Plumbing.",
+          "External works.",
+        ],
+      },
+      p(
+        "This structure helps ensure that the project is measured systematically.",
+      ),
+      p(
+        "It also makes it easier to transfer quantities into the relevant BOQ sections.",
+      ),
+      h3("Step 4: Measure each construction item"),
+      p(
+        "Work through the drawings and measure each activity using the appropriate method.",
+      ),
+      p("For example:"),
+      {
+        type: "ul",
+        items: [
+          "Measure flooring by area.",
+          "Measure concrete by volume.",
+          "Measure pipe routes by length.",
+          "Count doors and windows.",
+          "Calculate reinforcement quantities using the relevant structural information.",
+        ],
+      },
+      p(
+        "Record the calculation basis rather than entering only the final number.",
+      ),
+      p(
+        "A measurement should be understandable to another estimator who needs to review or verify it.",
+      ),
+      h3("Step 5: Record drawing references and assumptions"),
+      p("For every important quantity, record where it came from."),
+      p("Useful information includes:"),
+      {
+        type: "ul",
+        items: [
+          "Drawing number.",
+          "Drawing revision.",
+          "Building level or location.",
+          "Measurement formula.",
+          "Applicable specification.",
+          "Assumptions and exclusions.",
+        ],
+      },
+      p(
+        "This is particularly important when drawings change or another professional reviews the estimate.",
+      ),
+      h3("Step 6: Review openings, deductions and overlaps"),
+      p("Construction measurements may require adjustments."),
+      p(
+        "For example, wall areas may need deductions for doors and windows, while certain measurement standards allow particular small openings to remain included.",
+      ),
+      p(
+        "The exact treatment depends on the applicable measurement rules and contract.",
+      ),
+      p(
+        "Similarly, reinforcement laps, roofing overlaps and material cutting allowances should be handled according to the relevant specifications and estimating methodology.",
+      ),
+      p(
+        "Do not apply one universal deduction or wastage percentage to every construction activity.",
+      ),
+      h3("Step 7: Verify the quantities"),
+      p("Review the calculations before pricing them."),
+      p(
+        "Check whether any work has been omitted, counted twice or measured using an incorrect unit.",
+      ),
+      p(
+        "Where practical, compare important quantities against another independent calculation or relevant drawing schedule.",
+      ),
+      p(
+        "Once the quantities have been reviewed, they can be organized into a BOQ and priced using appropriate rates.",
+      ),
+      h2("6. Practical Examples of Construction Quantity Calculations"),
+      p(
+        "Let's look at a few simplified examples to understand how drawing measurements become takeoff quantities.",
+      ),
+      p(
+        "These examples are for learning purposes only. Actual project quantities must follow the construction drawings, specifications and applicable measurement standards.",
+      ),
+      h3("Example 1: Calculate floor area"),
+      p("Suppose a rectangular room has:"),
+      { type: "ul", items: ["Length: 7 m", "Width: 5 m"] },
+      p("Using:"),
+      { type: "formula", text: "Area = Length × Width" },
+      p("The calculation is:"),
+      { type: "formula", text: "7 × 5 = 35 m²" },
+      p("The measured floor area is 35 square metres."),
+      p(
+        "If the same flooring material is used throughout the room, this quantity can form the basis for the flooring BOQ item.",
+      ),
+      p(
+        "Any additional purchasing allowance should be calculated separately based on the material format, installation pattern and expected cutting waste.",
+      ),
+      h3("Example 2: Calculate wall plastering area"),
+      p("Suppose a rectangular room has four walls."),
+      p("Its dimensions are:"),
+      { type: "ul", items: ["Length: 6 m", "Width: 4 m", "Wall height: 3 m"] },
+      p("First calculate the perimeter:"),
+      { type: "formula", text: "Perimeter = 2 × (Length + Width)" },
+      { type: "formula", text: "2 × (6 + 4) = 20 m" },
+      p("Next calculate the gross wall area:"),
+      { type: "formula", text: "Wall area = Perimeter × Height" },
+      { type: "formula", text: "20 × 3 = 60 m²" },
+      p(
+        "Now suppose the room has one door measuring 0.9 m × 2.1 m and two windows, each measuring 1.2 m × 1.0 m.",
+      ),
+      p("Door area:"),
+      { type: "formula", text: "0.9 × 2.1 = 1.89 m²" },
+      p("Total window area:"),
+      { type: "formula", text: "2 × (1.2 × 1.0) = 2.4 m²" },
+      p("Net geometric wall area after deducting these openings:"),
+      { type: "formula", text: "60 − 1.89 − 2.4 = 55.71 m²" },
+      p(
+        "The result is 55.71 m² before any other measurement-rule adjustments.",
+      ),
+      h3("Example 3: Calculate concrete volume"),
+      p("Suppose a rectangular foundation element has:"),
+      { type: "ul", items: ["Length: 5 m", "Width: 2 m", "Depth: 0.4 m"] },
+      p("Using:"),
+      { type: "formula", text: "Volume = Length × Width × Depth" },
+      { type: "formula", text: "5 × 2 × 0.4 = 4 m³" },
+      p("The geometric concrete quantity is 4 cubic metres."),
+      p(
+        "The final measured quantity should be checked against the structural drawings and applicable measurement method.",
+      ),
+      h3("Example 4: Calculate the number of floor tiles"),
+      p("Suppose a room has a measured floor area of 35 m²."),
+      p("Each tile measures 0.5 m × 0.5 m."),
+      p("Tile area:"),
+      { type: "formula", text: "0.5 × 0.5 = 0.25 m²" },
+      p("The theoretical number of tiles is:"),
+      { type: "formula", text: "35 ÷ 0.25 = 140 tiles" },
+      p(
+        "This represents the theoretical coverage without additional allowances.",
+      ),
+      p(
+        "The actual purchasing quantity may be higher because of cutting, breakage, pattern requirements and packaging quantities.",
+      ),
+      p(
+        "Keeping the measured area separate from the purchasing allowance makes the calculation easier to review.",
+      ),
+      h2("7. Common Quantity Takeoff Mistakes"),
+      p(
+        "Even small measurement mistakes can affect a large construction estimate, especially when they are repeated across multiple work items.",
+      ),
+      p("Here are some common problems to avoid."),
+      h3("Using the wrong drawing scale"),
+      p(
+        "A drawing that has been resized or exported incorrectly may not retain its original scale.",
+      ),
+      p(
+        "Always verify the scale or calibrate the drawing using a known dimension before measuring.",
+      ),
+      h3("Measuring from outdated drawings"),
+      p(
+        "An old drawing revision may contain dimensions or layouts that have already changed.",
+      ),
+      p(
+        "Maintain revision information and confirm that the latest approved project documents are being used.",
+      ),
+      h3("Mixing measurement units"),
+      p(
+        "Mixing metres with millimetres, or square metres with square feet, can create major calculation errors.",
+      ),
+      p("Use consistent units and document conversions clearly."),
+      h3("Forgetting openings and deductions"),
+      p(
+        "Doors, windows, shafts and other openings may affect wall, flooring or finishing quantities.",
+      ),
+      p(
+        "Review the relevant measurement rules instead of assuming every surface should be measured as a complete rectangle.",
+      ),
+      h3("Applying incorrect wastage allowances"),
+      p(
+        "Wastage depends on the material, installation method, project conditions and purchasing format.",
+      ),
+      p(
+        "Keep net measured quantities separate from additional material allowances.",
+      ),
+      h3("Overlooking construction details"),
+      p("A floor plan may not show every structural or services requirement."),
+      p(
+        "Review sections, elevations, schedules and specifications before finalizing quantities.",
+      ),
+      h3("Failing to document calculations"),
+      p(
+        "A spreadsheet containing only final quantities can be difficult to verify.",
+      ),
+      p(
+        "Keep calculation notes, drawing references and assumptions so that another estimator can understand how each figure was obtained.",
+      ),
+      h2("8. Manual vs. Digital Construction Quantity Takeoff"),
+      p(
+        "Quantity takeoffs can be prepared using manual measurements, spreadsheets, CAD applications and specialized estimation software.",
+      ),
+      p("Each method has advantages and limitations."),
+      {
+        type: "table",
+        headers: ["Method", "Advantages", "Limitations"],
+        align: ["left", "left", "left"],
+        rows: [
+          [
+            "Manual takeoff",
+            "Direct control over measurements",
+            "Time-consuming for large projects",
+          ],
+          [
+            "Spreadsheets",
+            "Flexible formulas and calculations",
+            "Quantities must be entered and maintained",
+          ],
+          [
+            "CAD-based measurement",
+            "Works with digital drawing geometry",
+            "Requires appropriate drawing data and technical knowledge",
+          ],
+          [
+            "Digital takeoff software",
+            "Can organize measurements and automate supported calculations",
+            "Results still require review and validation",
+          ],
+        ],
+      },
+      p(
+        "Manual methods can be suitable for smaller projects or individual measurements.",
+      ),
+      p(
+        "Spreadsheets are useful for organizing calculations and preparing BOQs, but they do not automatically guarantee that the quantities entered are correct.",
+      ),
+      p(
+        "Digital tools can reduce repetitive work, improve consistency and make it easier to manage drawing-based estimation.",
+      ),
+      p(
+        "The best approach depends on project size, drawing quality, software capabilities and the experience of the estimator.",
+      ),
+      h2("9. How Vectroq Helps Organize Drawing-Based Estimation"),
+      p(
+        "Preparing quantities from drawings can involve repeated measurements, geometry checks, calculations and document preparation.",
+      ),
+      p(
+        "For construction businesses handling multiple estimation requests, organizing this process can become challenging.",
+      ),
+      p(
+        "Vectroq is designed to help make drawing-based construction estimation more structured.",
+      ),
+      p(
+        "Users can upload supported ASCII DXF drawings, review detected geometry, correct drawing information where necessary and generate BOQ calculations using configured company rates and estimation rules.",
+      ),
+      p(
+        "The platform also provides an interactive 3D visualization to help users review the building geometry.",
+      ),
+      p(
+        "Once the estimation is prepared, users can generate branded PDF reports and share them with clients through time-limited links.",
+      ),
+      p("This brings several parts of the workflow together:"),
+      {
+        type: "ul",
+        items: [
+          "**Drawing upload:** Start with supported CAD drawing information.",
+          "**Geometry review:** Inspect detected geometry and correct it where necessary.",
+          "**BOQ calculation:** Generate quantities and calculations using configured company rules and rates.",
+          "**3D visualization:** Review a visual representation of the building.",
+          "**Client reporting:** Prepare branded PDF estimates and share them with clients.",
+        ],
+      },
+      p(
+        "For construction businesses, this can reduce repetitive manual work and help present estimates in a more consistent format.",
+      ),
+      p(
+        "However, software should support—not replace—professional review. Estimators must verify drawing geometry, measurement assumptions, quantities, specifications and rates before issuing an estimate.",
+      ),
+      p(
+        "The 3D visualization is a visual reference, not an engineering approval or a substitute for structural documentation.",
+      ),
+      h2("10. Final Quantity Takeoff Checklist"),
+      p("Before finalizing a quantity takeoff, review the following:"),
+      {
+        type: "checklist",
+        items: [
+          "Confirm that the correct drawing revisions are being used.",
+          "Collect the relevant architectural, structural and services drawings.",
+          "Verify drawing scales, units and written dimensions.",
+          "Divide the project into clear construction categories.",
+          "Select the correct measurement unit for each item.",
+          "Record measurement formulas and calculation notes.",
+          "Check openings, deductions and overlaps.",
+          "Keep measured quantities separate from wastage allowances.",
+          "Record assumptions and exclusions.",
+          "Check for missing or duplicated work items.",
+          "Verify calculations and unit conversions.",
+          "Review important quantities before preparing the BOQ.",
+        ],
+      },
+      h2("Frequently Asked Questions"),
+      h3("1. What is a quantity takeoff in construction?"),
+      p(
+        "A quantity takeoff is the process of measuring and counting construction work from drawings and specifications. It produces quantities such as lengths, areas, volumes, weights and item counts that can be used to prepare a BOQ and cost estimate.",
+      ),
+      h3(
+        "2. What is the difference between a quantity takeoff and a material takeoff?",
+      ),
+      p(
+        "A quantity takeoff measures the work required by the design. A material takeoff translates that work into the materials needed to construct it, potentially including cutting, packaging and wastage allowances.",
+      ),
+      h3("3. Can quantity takeoff be done using Excel?"),
+      p(
+        "Yes. Excel and other spreadsheet applications can organize measured quantities, calculate totals and prepare BOQ documents. However, the estimator must still obtain, verify and enter the measurements from the project drawings.",
+      ),
+      h3("4. Which drawings are needed for a construction quantity takeoff?"),
+      p(
+        "The required documents depend on the project scope. They commonly include architectural drawings, structural drawings, MEP drawings, specifications, schedules and relevant construction details.",
+      ),
+      h3("5. How do you calculate concrete quantities from drawings?"),
+      p(
+        "Concrete is generally measured by volume. For a rectangular element, multiply its length by its width and depth. The result should be checked against the structural drawings and the applicable measurement rules.",
+      ),
+      h3("6. How accurate should a construction quantity takeoff be?"),
+      p(
+        "Accuracy depends on drawing completeness, measurement standards, project complexity and the estimator's methodology. Rather than relying on one universal accuracy percentage, verify quantities against source documents and ensure that assumptions, units and measurement rules are documented.",
+      ),
+      h3(
+        "7. Can construction takeoff software automatically calculate quantities?",
+      ),
+      p(
+        "Some software can detect drawing geometry or calculate supported measurements automatically. However, automation depends on drawing quality, file format and the software's capabilities. The estimator must still review the results and confirm that they represent the intended construction scope.",
+      ),
+      h3("8. How does quantity takeoff help prepare a BOQ?"),
+      p(
+        "A quantity takeoff provides the measured quantities that are organized into BOQ items. Those items can then be assigned descriptions, units and rates to calculate the estimated cost of the construction work.",
+      ),
+      h2("Conclusion"),
+      p(
+        "Construction quantity takeoff is one of the most important stages of construction estimation because it transforms drawings into measurable project requirements.",
+      ),
+      p(
+        "Accurate quantities provide the foundation for BOQs, cost estimates, material planning and contractor quotations.",
+      ),
+      p(
+        "The process requires more than measuring dimensions. Estimators must understand drawing revisions, construction details, measurement units, specifications and the rules governing each type of work.",
+      ),
+      p(
+        "Whether you use manual calculations, spreadsheets or digital estimation software, every important quantity should have a clear and verifiable basis.",
+      ),
+      p(
+        "For construction businesses looking to organize this process, drawing-based estimation tools such as Vectroq can help connect geometry review, BOQ calculations and professional client reporting in one workflow.",
+      ),
+    ],
+  },
 ];
 
 export function getAllPosts(posts: BlogPost[] = POSTS): BlogPost[] {
