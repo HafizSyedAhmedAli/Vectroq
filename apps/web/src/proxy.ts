@@ -17,6 +17,7 @@ export const config = {
     "/api/projects/:path*",
     "/api/rate-sets/:path*",
     "/api/org/:path*",
+    "/api/admin/:path*",
     "/api/team/:path*",
     "/api/leads/:id/plan",
   ],

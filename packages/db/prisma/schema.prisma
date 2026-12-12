@@ -274,6 +274,8 @@ model BlogPost {
   coverUrl    String?
   featured    Boolean   @default(false)
   body        String
+  createdBy   String? // email of the platform admin who created it
+  updatedBy   String? // email of the platform admin who last edited it
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

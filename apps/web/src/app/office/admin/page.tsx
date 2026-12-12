@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { prisma } from "@vectroq/db";
@@ -42,6 +43,12 @@ export default async function AdminPage() {
         <h1 className="flex items-center gap-3 text-3xl font-extrabold text-brand-black">
           <ShieldCheck className="size-7 text-brand" /> Platform admin
         </h1>
+        <Link
+          href="/office/admin/blog"
+          className="mt-3 inline-block text-sm font-semibold text-brand hover:underline"
+        >
+          Manage blog posts →
+        </Link>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-4">
           {[
