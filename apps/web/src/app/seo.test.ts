@@ -1,9 +1,15 @@
 // @vitest-environment node
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("@/lib/blog/queries", () => ({
+  listPublishedPosts: async () => [
+    { slug: "first-post", date: "2026-12-09" },
+    { slug: "second-post", date: "2026-12-10" },
+  ],
+}));
 import sitemap from "./sitemap";
 import robots from "./robots";
 import { SITE_URL } from "@/lib/site";
-import { getAllPosts } from "@/lib/blog/posts";
 
 describe("SEO files", () => {
   it("uses the www address by default", () => {
@@ -11,11 +17,11 @@ describe("SEO files", () => {
     if (!process.env.APP_URL) expect(SITE_URL).toBe("https://www.vectroq.com");
   });
 
-  it("lists the public pages and every blog post, and nothing private", () => {
-    const urls = sitemap().map((e) => e.url);
+  it("lists the public pages and every blog post, and nothing private", async () => {
+    const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toContain(`${SITE_URL}/blog`);
-    for (const p of getAllPosts())
-      expect(urls).toContain(`${SITE_URL}/blog/${p.slug}`);
+    for (const slug of ["first-post", "second-post"])
+      expect(urls).toContain(`${SITE_URL}/blog/${slug}`);
     expect(urls.every((u) => u.startsWith(SITE_URL))).toBe(true);
     expect(
       urls.some((u) =>

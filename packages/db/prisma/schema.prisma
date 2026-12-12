@@ -258,3 +258,24 @@ model Invitation {
 
   @@index([organizationId])
 }
+
+// Platform-level blog posts (not tenant data, so no organizationId).
+// `body` is Markdown; the web app converts it to render blocks on read.
+model BlogPost {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String
+  category    String
+  status      String    @default("DRAFT") // DRAFT | PUBLISHED
+  publishedAt DateTime?
+  readMinutes Int       @default(1)
+  author      String    @default("Vectroq Team")
+  coverUrl    String?
+  featured    Boolean   @default(false)
+  body        String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+}

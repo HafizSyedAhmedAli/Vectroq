@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Clock } from "lucide-react";
-import { formatPostDate, type BlogPost } from "@/lib/blog/posts";
+import { formatPostDate, type BlogPostSummary } from "@/lib/blog/posts";
 import { BlogCover } from "./BlogCover";
 
 export function CategoryBadge({ category }: { category: string }) {
@@ -11,7 +11,7 @@ export function CategoryBadge({ category }: { category: string }) {
   );
 }
 
-export function BlogCard({ post }: { post: BlogPost }) {
+export function BlogCard({ post }: { post: BlogPostSummary }) {
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-brand/40 hover:shadow-xl hover:shadow-blue-900/10 dark:border-white/10 dark:bg-white/5 dark:hover:border-blue-400/40">
       <BlogCover

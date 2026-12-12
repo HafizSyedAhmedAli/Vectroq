@@ -6,12 +6,12 @@ import {
   BLOG_CATEGORIES,
   filterPosts,
   type BlogCategory,
-  type BlogPost,
+  type BlogPostSummary,
 } from "@/lib/blog/posts";
 import { BlogCard } from "./BlogCard";
 
 type Props = {
-  posts: BlogPost[];
+  posts: BlogPostSummary[];
   pageSize?: number;
 };
 

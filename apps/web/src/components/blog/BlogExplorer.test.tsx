@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BlogExplorer } from "./BlogExplorer";
-import type { BlogCategory, BlogPost } from "@/lib/blog/posts";
+import type { BlogCategory, BlogPostSummary } from "@/lib/blog/posts";
 
 const CATS: BlogCategory[] = [
   "Construction",
@@ -11,7 +11,7 @@ const CATS: BlogCategory[] = [
   "Business tips",
   "Product updates",
 ];
-const POSTS: BlogPost[] = Array.from({ length: 10 }, (_, i) => ({
+const POSTS: BlogPostSummary[] = Array.from({ length: 10 }, (_, i) => ({
   slug: `p${i}`,
   title: i === 3 ? "Rate library guide" : `Post ${i}`,
   excerpt: "Excerpt",
@@ -19,7 +19,6 @@ const POSTS: BlogPost[] = Array.from({ length: 10 }, (_, i) => ({
   date: `2026-01-${String(i + 10)}`,
   readMinutes: 3,
   author: "Test",
-  body: [],
 }));
 const getAllPosts = () => POSTS;
 

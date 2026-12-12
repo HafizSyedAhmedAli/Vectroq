@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BlogFooter, BlogHeader } from "@/components/blog/BlogChrome";
 import { BlogEmpty } from "@/components/blog/BlogEmpty";
 import { BlogExplorer } from "@/components/blog/BlogExplorer";
-import { getAllPosts } from "@/lib/blog/posts";
+import { listPublishedPosts } from "@/lib/blog/queries";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/blog/all" },
@@ -11,8 +11,10 @@ export const metadata: Metadata = {
     "Explore our latest articles, tips and insights on construction estimation, BOQs and more.",
 };
 
-export default function AllBlogsPage() {
-  const posts = getAllPosts();
+export const dynamic = "force-dynamic";
+
+export default async function AllBlogsPage() {
+  const posts = await listPublishedPosts();
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-[#050b1a]">
       <BlogHeader />

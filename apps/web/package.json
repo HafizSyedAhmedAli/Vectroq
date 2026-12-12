@@ -53,6 +53,7 @@
     "typecheck": "tsc --noEmit",
     "import-rates": "tsx scripts/import-rates.ts",
     "seed-orgs": "tsx scripts/seed-orgs.ts",
-    "create-owner": "tsx scripts/create-owner.ts"
+    "create-owner": "tsx scripts/create-owner.ts",
+    "import-blog": "tsx scripts/import-blog-posts.ts"
   }
 }

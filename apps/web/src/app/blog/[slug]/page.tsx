@@ -9,26 +9,20 @@ import { Inline } from "@/components/blog/Inline";
 import { TableOfContents } from "@/components/blog/TableOfContents";
 import { ShareSaveButtons } from "@/components/blog/ShareSaveButtons";
 import { SITE_URL } from "@/lib/site";
-import {
-  POSTS,
-  formatPostDate,
-  getHeadings,
-  getPost,
-  getRelatedPosts,
-} from "@/lib/blog/posts";
+import { formatPostDate, getHeadings, getRelatedPosts } from "@/lib/blog/posts";
+import { getPublishedPost, listPublishedPosts } from "@/lib/blog/queries";
 
 type Params = { slug: string };
 
-export function generateStaticParams(): Params[] {
-  return POSTS.map((p) => ({ slug: p.slug }));
-}
+// Posts live in the database, so render on request instead of at build time.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<Params>;
 }): Promise<Metadata> {
-  const post = getPost((await params).slug);
+  const post = await getPublishedPost((await params).slug);
   if (!post) return { title: "Post not found | Vectroq" };
   const url = `/blog/${post.slug}`;
   return {
@@ -60,11 +54,11 @@ export default async function BlogPostPage({
 }: {
   params: Promise<Params>;
 }) {
-  const post = getPost((await params).slug);
+  const post = await getPublishedPost((await params).slug);
   if (!post) notFound();
 
   const headings = getHeadings(post);
-  const related = getRelatedPosts(post);
+  const related = getRelatedPosts(post, await listPublishedPosts());
 
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-[#050b1a]">

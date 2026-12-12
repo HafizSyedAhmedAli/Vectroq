@@ -1,12 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   BLOG_CATEGORIES,
-  POSTS,
   filterPosts,
   getAllPosts,
   getFeaturedPost,
   getHeadings,
-  getPost,
   getRelatedPosts,
   type BlogPost,
 } from "./posts";
@@ -31,16 +29,6 @@ const FIX = [
 ];
 
 describe("blog posts", () => {
-  it("ships posts with unique slugs and valid dates and categories", () => {
-    const slugs = POSTS.map((x) => x.slug);
-    expect(new Set(slugs).size).toBe(slugs.length);
-    for (const x of POSTS) {
-      expect(x.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(BLOG_CATEGORIES).toContain(x.category);
-      expect(x.readMinutes).toBeGreaterThan(0);
-    }
-  });
-
   it("has valid categories", () => {
     expect(BLOG_CATEGORIES.length).toBeGreaterThan(0);
   });
@@ -54,13 +42,11 @@ describe("blog posts", () => {
     ]);
   });
 
-  it("finds posts and the featured one", () => {
-    expect(getPost("nope", FIX)).toBeUndefined();
-    expect(getPost("mid", FIX)?.slug).toBe("mid");
+  it("picks the featured post, else the newest", () => {
     expect(getFeaturedPost(FIX)?.slug).toBe("mid");
-    expect(getFeaturedPost([mk("a"), mk("b", { date: "2026-05-01" })])?.slug).toBe(
-      "b",
-    );
+    expect(
+      getFeaturedPost([mk("a"), mk("b", { date: "2026-05-01" })])?.slug,
+    ).toBe("b");
   });
 
   it("builds a table of contents from the h2 blocks", () => {
@@ -68,14 +54,16 @@ describe("blog posts", () => {
   });
 
   it("returns related posts without the post itself", () => {
-    const related = getRelatedPosts(FIX[0], 3, FIX);
+    const related = getRelatedPosts(FIX[0], FIX, 3);
     expect(related).toHaveLength(3);
     expect(related.some((r) => r.slug === "old")).toBe(false);
   });
 
   it("filters by category and search text", () => {
     expect(filterPosts(FIX, "All", "")).toHaveLength(4);
-    expect(filterPosts(FIX, "CAD & 3D", "").map((p) => p.slug)).toEqual(["new"]);
+    expect(filterPosts(FIX, "CAD & 3D", "").map((p) => p.slug)).toEqual([
+      "new",
+    ]);
     expect(filterPosts(FIX, "All", "title other")).toHaveLength(1);
     expect(filterPosts(FIX, "All", "zzzz")).toHaveLength(0);
   });

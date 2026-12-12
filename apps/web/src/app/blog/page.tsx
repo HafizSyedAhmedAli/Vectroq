@@ -6,7 +6,8 @@ import { CategoryBadge } from "@/components/blog/BlogCard";
 import { BlogCover } from "@/components/blog/BlogCover";
 import { BlogEmpty } from "@/components/blog/BlogEmpty";
 import { BlogExplorer } from "@/components/blog/BlogExplorer";
-import { formatPostDate, getAllPosts, getFeaturedPost } from "@/lib/blog/posts";
+import { formatPostDate, getFeaturedPost } from "@/lib/blog/posts";
+import { listPublishedPosts } from "@/lib/blog/queries";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/blog" },
@@ -15,9 +16,13 @@ export const metadata: Metadata = {
     "Practical insights on construction estimating, BOQs, CAD workflows and project planning.",
 };
 
-export default function BlogPage() {
-  const featured = getFeaturedPost();
-  const rest = getAllPosts().filter((p) => p.slug !== featured?.slug);
+// Posts live in the database, so render on request instead of at build time.
+export const dynamic = "force-dynamic";
+
+export default async function BlogPage() {
+  const posts = await listPublishedPosts();
+  const featured = getFeaturedPost(posts);
+  const rest = posts.filter((p) => p.slug !== featured?.slug);
 
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-[#050b1a]">
