@@ -943,7 +943,11 @@ describe("F. no production use", () => {
           /\.(ts|tsx|js|mjs|cjs)$/.test(name) &&
           !p.endsWith("room-grid-coordinates.ts") &&
           !p.endsWith("room-grid-coordinates.test.ts") &&
-          !p.endsWith("room-grid-coordinates.s2b0.test.ts")
+          !p.endsWith("room-grid-coordinates.s2b0.test.ts") &&
+          // S2b-1a: the pure shadow module and its tests. They are not imported by any
+          // production file (room-grid-shadow.test.ts asserts that separately).
+          !p.endsWith("room-grid-shadow.ts") &&
+          !p.endsWith("room-grid-shadow.test.ts")
         )
           if (readFileSync(p, "utf8").includes("room-grid-coordinates"))
             hits.push(p);
