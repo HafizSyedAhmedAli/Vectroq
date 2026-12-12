@@ -6,6 +6,12 @@ vi.mock("next/font/google", () => ({
   Plus_Jakarta_Sans: () => ({ variable: "jakarta-var" }),
 }));
 vi.mock("./globals.css", () => ({}));
+// next/script only emits its tag inside a Next render; show its content here.
+vi.mock("next/script", () => ({
+  default: ({ children }: { children: string }) => (
+    <script dangerouslySetInnerHTML={{ __html: children }} />
+  ),
+}));
 
 import RootLayout, { metadata } from "./layout";
 import { SITE_URL } from "@/lib/site";
