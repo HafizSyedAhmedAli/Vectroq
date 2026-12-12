@@ -13,15 +13,15 @@ export function CategoryBadge({ category }: { category: string }) {
 
 export function BlogCard({ post }: { post: BlogPost }) {
   return (
-    <article className="group relative flex gap-4 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:border-brand/40 hover:shadow-xl hover:shadow-blue-900/10 dark:border-white/10 dark:bg-white/5 dark:hover:border-blue-400/40">
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-brand/40 hover:shadow-xl hover:shadow-blue-900/10 dark:border-white/10 dark:bg-white/5 dark:hover:border-blue-400/40">
       <BlogCover
         seed={post.slug}
         cover={post.cover}
-        className="aspect-square w-28 shrink-0 rounded-xl sm:w-36"
+        className="aspect-[16/6] w-full"
       />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex flex-1 flex-col p-5">
         <CategoryBadge category={post.category} />
-        <h3 className="mt-2 text-base font-bold leading-snug text-brand-black dark:text-white">
+        <h3 className="mt-3 text-lg font-bold leading-snug text-brand-black dark:text-white">
           <Link
             href={`/blog/${post.slug}`}
             className="after:absolute after:inset-0 after:rounded-2xl"
@@ -29,20 +29,20 @@ export function BlogCard({ post }: { post: BlogPost }) {
             {post.title}
           </Link>
         </h3>
-        <p className="mt-1.5 line-clamp-2 text-sm text-stone-500 dark:text-slate-400">
+        <p className="mt-2 line-clamp-2 text-sm text-stone-500 dark:text-slate-400">
           {post.excerpt}
         </p>
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-xs text-stone-500 dark:text-slate-400">
-          <span className="inline-flex items-center gap-1">
+        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-5 text-xs text-stone-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-1.5">
             <CalendarDays className="size-3.5" />
             {formatPostDate(post.date)}
           </span>
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1.5">
             <Clock className="size-3.5" />
             {post.readMinutes} min read
           </span>
-          <span className="ml-auto inline-flex items-center gap-1 font-semibold text-brand dark:text-blue-400">
-            Read more
+          <span className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-brand dark:text-blue-400">
+            Read article
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
           </span>
         </div>

@@ -8,6 +8,7 @@ import { BlogCover } from "@/components/blog/BlogCover";
 import { Inline } from "@/components/blog/Inline";
 import { TableOfContents } from "@/components/blog/TableOfContents";
 import { ShareSaveButtons } from "@/components/blog/ShareSaveButtons";
+import { SITE_URL } from "@/lib/site";
 import {
   POSTS,
   formatPostDate,
@@ -29,9 +30,25 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const post = getPost((await params).slug);
   if (!post) return { title: "Post not found | Vectroq" };
+  const url = `/blog/${post.slug}`;
   return {
     title: `${post.title} | Vectroq`,
     description: post.excerpt,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      url,
+      title: post.title,
+      description: post.excerpt,
+      siteName: "Vectroq",
+      publishedTime: post.date,
+      images: post.cover ? [post.cover] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+    },
   };
 }
 
@@ -53,6 +70,20 @@ export default async function BlogPostPage({
     <div className="flex min-h-screen flex-col bg-white dark:bg-[#050b1a]">
       <BlogHeader />
       <main className="flex-1">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Article",
+              headline: post.title,
+              description: post.excerpt,
+              datePublished: post.date,
+              author: { "@type": "Organization", name: "Vectroq" },
+              image: post.cover ? [`${SITE_URL}${post.cover}`] : undefined,
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
         <section className="bg-blueprint bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-[#0a1633] dark:via-[#050b1a] dark:to-[#050b1a]">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-10 lg:grid-cols-2">
             <div>

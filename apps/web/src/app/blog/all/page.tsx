@@ -5,6 +5,7 @@ import { BlogExplorer } from "@/components/blog/BlogExplorer";
 import { getAllPosts } from "@/lib/blog/posts";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/blog/all" },
   title: "All Blogs | Vectroq",
   description:
     "Explore our latest articles, tips and insights on construction estimation, BOQs and more.",
