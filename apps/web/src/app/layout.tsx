@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { platformBrand as brand } from "@/lib/brand";
 import { SITE_URL } from "@/lib/site";
@@ -25,10 +26,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={jakarta.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
       <body className="bg-stone-50 font-sans text-stone-900 antialiased dark:bg-[#050b1a]">
+        {/* beforeInteractive runs before hydration (no flash) and avoids React's
+            "script tag inside a component" warning that a plain <script> gives. */}
+        <Script id="vq-theme" strategy="beforeInteractive">
+          {THEME_SCRIPT}
+        </Script>
         {children}
       </body>
     </html>
