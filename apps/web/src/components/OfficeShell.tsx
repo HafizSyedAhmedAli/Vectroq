@@ -237,7 +237,10 @@ export function OfficeShell({
           )}
         </div>
 
-        <nav className="mt-2 flex-1 space-y-1 px-3" aria-label="Main">
+        <nav
+          className="mt-2 flex-1 space-y-1 overflow-y-auto px-3 pb-3"
+          aria-label="Main"
+        >
           {links.map((l) => {
             const active = isActive(l, pathname);
             const Icon = l.icon;
