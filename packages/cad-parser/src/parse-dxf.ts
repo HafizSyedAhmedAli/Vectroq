@@ -10,6 +10,7 @@ import type { TopologyLedger } from "./topology";
 import type { RoomTopologyConfig, RoomTopologyResult } from "./room-topology";
 import { normalizeOrientation } from "./normalize-orientation";
 import { ParseReport } from "./report";
+import type { ShadowCapture } from "./shadow-capture";
 import { resolveUnits, type UnitChoice } from "./units";
 
 // $INSUNITS code -> feet per drawing unit
@@ -67,6 +68,13 @@ export interface ParseOptions {
   junctionSnapping?: boolean;
   /** Stage 3c-1 internal calibration/test hooks. */
   roomTopology?: RoomTopologyConfig;
+  /**
+   * Stage 3c-2c S2b-1b-i. Internal seam, default off; only exactly `true` enables it. Makes
+   * ParseResult.shadowInputs carry an independent in-memory copy of what the legacy Mode B room
+   * detector saw and produced. It runs no shadow evaluation, adds no warning or stat, and
+   * leaves geometry and meta byte-identical. Not enabled by any production route.
+   */
+  captureShadowInputs?: boolean;
 }
 
 export interface ParseResult {
@@ -79,6 +87,11 @@ export interface ParseResult {
   topology?: TopologyLedger;
   /** Stage 3c-1 planner result (in memory only). Defined only when junctionSnapping ran. */
   roomTopology?: RoomTopologyResult;
+  /**
+   * Stage 3c-2c S2b-1b-i (in memory only, never persisted, never part of geometry or meta).
+   * Defined only when ParseOptions.captureShadowInputs was exactly true.
+   */
+  shadowInputs?: ShadowCapture;
 }
 
 /**
@@ -125,17 +138,15 @@ export function parseDxf(
     normalised.map((e) => scaleEntity(e, k)),
     report,
   );
-  const { geometry, topology, roomTopology } = dxfToGeometryDetailed(
-    { entities: oriented },
-    opts.construction,
-    {
+  const { geometry, topology, roomTopology, shadowCapture } =
+    dxfToGeometryDetailed({ entities: oriented }, opts.construction, {
       report,
       unitTrusted: !unit.needsConfirmation,
       maxRoomGridCells: opts.maxRoomGridCells,
       junctionSnapping: opts.junctionSnapping,
       roomTopology: opts.roomTopology,
-    },
-  );
+      captureShadowInputs: opts.captureShadowInputs,
+    });
 
   report.stat("entities", entities.length);
   report.stat("walls", geometry.walls.length);
@@ -148,6 +159,7 @@ export function parseDxf(
     meta,
     ...(topology ? { topology } : {}),
     ...(roomTopology ? { roomTopology } : {}),
+    ...(shadowCapture ? { shadowInputs: shadowCapture } : {}),
   };
 }
 
