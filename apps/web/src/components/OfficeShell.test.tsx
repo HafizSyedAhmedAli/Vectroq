@@ -49,6 +49,33 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe("OfficeShell: Blog link", () => {
+  it("is hidden for normal company owners", () => {
+    setup({ role: "OWNER" });
+    expect(screen.queryByRole("link", { name: "Blog" })).toBeNull();
+  });
+
+  it("is shown to platform admins and points at the blog admin", () => {
+    setup({ role: "OWNER", platformAdmin: true });
+    expect(screen.getByRole("link", { name: "Blog" })).toHaveAttribute(
+      "href",
+      "/office/admin/blog",
+    );
+  });
+
+  it("is highlighted on blog admin pages without breaking Projects", () => {
+    nav.pathname = "/office/admin/blog/abc";
+    setup({ platformAdmin: true });
+    expect(screen.getByRole("link", { name: "Blog" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Projects" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+});
+
 describe("OfficeShell", () => {
   it("renders children and the client-form link", () => {
     setup();

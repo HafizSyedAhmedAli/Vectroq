@@ -1,5 +1,6 @@
 import { OfficeShell } from "@/components/OfficeShell";
 import { brandFromOrg, brandStyle } from "@/lib/brand";
+import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 import { requirePage } from "@/lib/org";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export default async function OfficeLayout({
   const auth = await requirePage();
   const brand = brandFromOrg(auth.org);
   return (
-        <div style={brandStyle(brand)} className="vq-app">
+    <div style={brandStyle(brand)} className="vq-app">
       <OfficeShell
         brand={brand}
         orgSlug={auth.org.slug}
@@ -28,6 +29,7 @@ export default async function OfficeLayout({
             : null
         }
         emailVerified={auth.user.emailVerified}
+        platformAdmin={isPlatformAdmin(auth.user.email)}
       >
         {children}
       </OfficeShell>

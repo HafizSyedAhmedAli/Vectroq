@@ -15,6 +15,7 @@ import {
   Inbox,
   LogOut,
   Menu,
+  Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
@@ -38,6 +39,8 @@ interface NavItem {
   icon: LucideIcon;
   exact?: boolean;
   owner?: boolean;
+  /** Only for Vectroq platform admins, never for customer companies. */
+  platform?: boolean;
 }
 
 const NAV: NavItem[] = [
@@ -56,6 +59,12 @@ const NAV: NavItem[] = [
   { href: "/office/billing", label: "Billing", icon: CreditCard, owner: true },
   { href: "/office/audit", label: "Audit log", icon: ScrollText, owner: true },
   { href: "/office/account", label: "Account", icon: UserCog },
+  {
+    href: "/office/admin/blog",
+    label: "Blog",
+    icon: Newspaper,
+    platform: true,
+  },
 ];
 
 // Static pages under /office. Anything else under /office/ is a project page.
@@ -85,6 +94,7 @@ export function OfficeShell({
   userName,
   userEmail,
   emailVerified,
+  platformAdmin = false,
   demoExpiresLabel,
   children,
 }: {
@@ -94,6 +104,7 @@ export function OfficeShell({
   userName: string;
   userEmail: string;
   emailVerified: boolean;
+  platformAdmin?: boolean;
   demoExpiresLabel?: string | null;
   children: ReactNode;
 }) {
@@ -153,7 +164,10 @@ export function OfficeShell({
     router.refresh();
   }
 
-  const links = NAV.filter((l) => !l.owner || hasRole(role, "OWNER"));
+  const links = NAV.filter(
+    (l) =>
+      (!l.owner || hasRole(role, "OWNER")) && (!l.platform || platformAdmin),
+  );
   const initial = userName.trim().charAt(0).toUpperCase() || "?";
   const brandInitial = brand.name.trim().charAt(0).toUpperCase() || "?";
 
