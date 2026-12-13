@@ -15,6 +15,7 @@ describe("PostBody", () => {
       "**Area = L × W**",
       "| H | N |\n| --- | ---: |\n| r | 1 |",
       "> **Tip** Be careful.",
+      "![A plan](https://x.co/p.png)",
       ":::cta Try it | Now",
     ].join("\n\n");
     const { container } = render(<PostBody blocks={markdownToBlocks(md)} />);
@@ -28,5 +29,9 @@ describe("PostBody", () => {
     expect(container.textContent).toContain("Area = L × W");
     expect(container.textContent).toContain("Be careful.");
     expect(container.querySelector('a[href="/demo"]')).toBeTruthy();
+    expect(
+      container.querySelector('img[src="https://x.co/p.png"]'),
+    ).toHaveAttribute("alt", "A plan");
+    expect(container.querySelector("figcaption")).toHaveTextContent("A plan");
   });
 });

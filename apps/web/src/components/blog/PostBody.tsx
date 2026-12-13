@@ -67,6 +67,23 @@ export function PostBody({ blocks }: { blocks: BlogBlock[] }) {
                 </table>
               </div>
             );
+          case "image":
+            return (
+              <figure key={i} className="my-8">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={b.src}
+                  alt={b.alt}
+                  loading="lazy"
+                  className="w-full rounded-2xl border border-stone-200 dark:border-white/10"
+                />
+                {b.alt && (
+                  <figcaption className="mt-2 text-center text-sm text-stone-500 dark:text-slate-400">
+                    {b.alt}
+                  </figcaption>
+                )}
+              </figure>
+            );
           case "callout":
             return (
               <div

@@ -7,6 +7,13 @@ import { requirePage } from "@/lib/org";
 
 export const dynamic = "force-dynamic";
 
+const badge = (p: { status: string; publishedAt: Date | null }) =>
+  p.status !== "PUBLISHED"
+    ? { text: "Draft", cls: "bg-stone-100 text-stone-600" }
+    : p.publishedAt && p.publishedAt > new Date()
+      ? { text: "Scheduled", cls: "bg-amber-50 text-amber-700" }
+      : { text: "Published", cls: "bg-green-50 text-green-700" };
+
 export default async function AdminBlogListPage() {
   const { user } = await requirePage();
   if (!isPlatformAdmin(user.email)) notFound();
@@ -78,9 +85,9 @@ export default async function AdminBlogListPage() {
                   <td className="px-4 py-3">{p.category}</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`rounded-md px-2 py-0.5 text-xs font-semibold ${p.status === "PUBLISHED" ? "bg-green-50 text-green-700" : "bg-stone-100 text-stone-600"}`}
+                      className={`rounded-md px-2 py-0.5 text-xs font-semibold ${badge(p).cls}`}
                     >
-                      {p.status === "PUBLISHED" ? "Published" : "Draft"}
+                      {badge(p).text}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-stone-500">

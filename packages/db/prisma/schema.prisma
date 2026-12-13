@@ -278,6 +278,18 @@ model BlogPost {
   updatedBy   String? // email of the platform admin who last edited it
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  redirects   BlogSlugRedirect[]
 
   @@index([status, publishedAt])
+}
+
+// Old URLs of posts whose slug changed after they went live.
+model BlogSlugRedirect {
+  id        String   @id @default(cuid())
+  fromSlug  String   @unique
+  postId    String
+  post      BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([postId])
 }

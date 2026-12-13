@@ -32,6 +32,7 @@ Plain paragraph with **bold** text.
 | Item | Qty |
 | --- | ---: |
 | Brick | 10 |
+![Caption text](https://example.com/photo.png)
 **Area = Length × Width**   (formula box)
 > **Tip** Callout text
 :::cta Try Vectroq | Start the demo`;
@@ -43,9 +44,15 @@ export function BlogEditor({ initial }: { initial: EditorPost }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const imgRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const blocks = useMemo(() => markdownToBlocks(p.body), [p.body]);
   const live = p.status === "PUBLISHED";
+  const scheduled =
+    live &&
+    p.publishedAt !== "" &&
+    p.publishedAt > new Date().toISOString().slice(0, 10);
   const set = <K extends keyof EditorPost>(k: K, v: EditorPost[K]) =>
     setP((x) => ({ ...x, [k]: v }));
 
@@ -86,10 +93,36 @@ export function BlogEditor({ initial }: { initial: EditorPost }) {
     }));
     setMsg({
       ok: true,
-      text: status === "PUBLISHED" ? "Published." : "Saved as draft.",
+      text:
+        status === "DRAFT"
+          ? "Saved as draft."
+          : payload.publishedAt &&
+              payload.publishedAt.slice(0, 10) >
+                new Date().toISOString().slice(0, 10)
+            ? "Scheduled. It goes live on that date."
+            : "Published.",
     });
     if (!p.id) router.replace(`/office/admin/blog/${saved.id}`);
     else router.refresh();
+  }
+
+  async function insertImage(file: File) {
+    setBusy("image");
+    setMsg(null);
+    const fd = new FormData();
+    fd.set("file", file);
+    const res = await fetch("/api/admin/blog/cover", {
+      method: "POST",
+      body: fd,
+    });
+    const data = await res.json().catch(() => ({}));
+    setBusy(null);
+    if (!res.ok)
+      return setMsg({ ok: false, text: data.error ?? "Upload failed." });
+    const alt = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+    const md = `\n\n![${alt}](${data.url})\n\n`;
+    const at = bodyRef.current?.selectionStart ?? p.body.length;
+    setP((x) => ({ ...x, body: x.body.slice(0, at) + md + x.body.slice(at) }));
   }
 
   async function upload(file: File) {
@@ -257,11 +290,36 @@ export function BlogEditor({ initial }: { initial: EditorPost }) {
           </label>
           <textarea
             id="b-body"
+            ref={bodyRef}
             rows={22}
             className={`${field} font-mono`}
             value={p.body}
             onChange={(e) => set("body", e.target.value)}
           />
+          <input
+            ref={imgRef}
+            type="file"
+            accept="image/png,image/jpeg"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void insertImage(f);
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => imgRef.current?.click()}
+            className="mt-2 inline-flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold hover:border-brand disabled:opacity-50"
+          >
+            {busy === "image" ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <ImageUp className="size-4" />
+            )}
+            Insert image at cursor
+          </button>
           <details className="mt-2 text-xs text-stone-500">
             <summary className="cursor-pointer font-semibold">
               Formatting cheat sheet
@@ -295,16 +353,21 @@ export function BlogEditor({ initial }: { initial: EditorPost }) {
             onClick={() => save("PUBLISHED")}
             className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
           >
-            {live ? "Update published post" : "Publish"}
+            {live
+              ? "Update published post"
+              : p.publishedAt > new Date().toISOString().slice(0, 10)
+                ? "Schedule"
+                : "Publish"}
           </button>
-          {live && p.id && (
+          {p.id && (
             <a
               href={`/blog/${p.slug}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-sm font-semibold text-brand"
             >
-              View live <ExternalLink className="size-4" />
+              {live && !scheduled ? "View live" : "Preview on site"}{" "}
+              <ExternalLink className="size-4" />
             </a>
           )}
           {p.id && (

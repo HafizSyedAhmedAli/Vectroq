@@ -10,10 +10,12 @@ const { db, guardMock } = vi.hoisted(() => {
     updateMany: vi.fn(),
     delete: vi.fn(),
   };
+  const blogSlugRedirect = { deleteMany: vi.fn(), upsert: vi.fn() };
   const prisma = {
     blogPost,
+    blogSlugRedirect,
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) =>
-      fn({ blogPost }),
+      fn({ blogPost, blogSlugRedirect }),
     ),
   };
   return { db: prisma, guardMock: vi.fn() };
@@ -160,6 +162,40 @@ describe("PATCH /api/admin/blog/[id]", () => {
       where: { id: { not: "p1" } },
       data: { featured: false },
     });
+  });
+});
+
+describe("slug changes", () => {
+  it("records a redirect from the old slug when a once-live post is renamed", async () => {
+    db.blogPost.findUnique.mockResolvedValue({
+      id: "p1",
+      slug: "old",
+      status: "DRAFT", // unpublished again, so renaming is allowed
+      publishedAt: new Date("2026-12-01"),
+    });
+    db.blogPost.update.mockResolvedValue({ id: "p1" });
+    const res = await PATCH(json({ slug: "new-name" }, "PATCH"), ctx());
+    expect(res.status).toBe(200);
+    expect(db.blogSlugRedirect.deleteMany).toHaveBeenCalledWith({
+      where: { fromSlug: "new-name" },
+    });
+    expect(db.blogSlugRedirect.upsert).toHaveBeenCalledWith({
+      where: { fromSlug: "old" },
+      create: { fromSlug: "old", postId: "p1" },
+      update: { postId: "p1" },
+    });
+  });
+
+  it("does not record a redirect for a post that was never live", async () => {
+    db.blogPost.findUnique.mockResolvedValue({
+      id: "p1",
+      slug: "old",
+      status: "DRAFT",
+      publishedAt: null,
+    });
+    db.blogPost.update.mockResolvedValue({ id: "p1" });
+    await PATCH(json({ slug: "new-name" }, "PATCH"), ctx());
+    expect(db.blogSlugRedirect.upsert).not.toHaveBeenCalled();
   });
 });
 

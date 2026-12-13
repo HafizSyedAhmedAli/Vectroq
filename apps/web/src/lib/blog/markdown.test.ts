@@ -61,6 +61,33 @@ describe("markdownToBlocks", () => {
   });
 });
 
+describe("images", () => {
+  it("converts https and site-relative images with their alt text", () => {
+    expect(
+      markdownToBlocks("![Site plan](https://x.co/a.png)\n\n![](/blogs/b.png)"),
+    ).toEqual([
+      { type: "image", alt: "Site plan", src: "https://x.co/a.png" },
+      { type: "image", alt: "", src: "/blogs/b.png" },
+    ]);
+  });
+
+  it("does not turn unsafe sources into images", () => {
+    for (const src of [
+      "http://x.co/a.png",
+      "javascript:alert(1)",
+      "//evil.co/a.png",
+      "data:image/png;base64,AA",
+    ])
+      expect(markdownToBlocks(`![x](${src})`)[0].type).toBe("p");
+  });
+
+  it("an image line ends the paragraph before it", () => {
+    expect(
+      markdownToBlocks("intro text\n![a](/x.png)").map((b) => b.type),
+    ).toEqual(["p", "image"]);
+  });
+});
+
 describe("estimateReadMinutes", () => {
   it("is at least 1 and scales with length", () => {
     expect(estimateReadMinutes("hi")).toBe(1);

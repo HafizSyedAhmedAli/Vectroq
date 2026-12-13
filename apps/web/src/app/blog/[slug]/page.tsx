@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowLeft, ArrowRight, Rocket } from "lucide-react";
 import { BlogFooter, BlogHeader } from "@/components/blog/BlogChrome";
 import { CategoryBadge } from "@/components/blog/BlogCard";
@@ -10,7 +10,14 @@ import { TableOfContents } from "@/components/blog/TableOfContents";
 import { ShareSaveButtons } from "@/components/blog/ShareSaveButtons";
 import { SITE_URL } from "@/lib/site";
 import { formatPostDate, getHeadings, getRelatedPosts } from "@/lib/blog/posts";
-import { getPublishedPost, listPublishedPosts } from "@/lib/blog/queries";
+import {
+  findRedirectSlug,
+  getPostForPreview,
+  getPublishedPost,
+  listPublishedPosts,
+} from "@/lib/blog/queries";
+import { getAuth } from "@/lib/auth/session";
+import { isPlatformAdmin } from "@/lib/auth/platform-admin";
 
 type Params = { slug: string };
 
@@ -23,7 +30,8 @@ export async function generateMetadata({
   params: Promise<Params>;
 }): Promise<Metadata> {
   const post = await getPublishedPost((await params).slug);
-  if (!post) return { title: "Post not found | Vectroq" };
+  if (!post)
+    return { title: "Post not found | Vectroq", robots: { index: false } };
   const url = `/blog/${post.slug}`;
   return {
     title: `${post.title} | Vectroq`,
@@ -54,8 +62,22 @@ export default async function BlogPostPage({
 }: {
   params: Promise<Params>;
 }) {
-  const post = await getPublishedPost((await params).slug);
-  if (!post) notFound();
+  const { slug } = await params;
+  let post = await getPublishedPost(slug);
+  let preview = false;
+  if (!post) {
+    // Platform admins can open drafts and scheduled posts to proofread them.
+    const auth = await getAuth();
+    if (auth && isPlatformAdmin(auth.user.email)) {
+      post = await getPostForPreview(slug);
+      preview = post !== null;
+    }
+  }
+  if (!post) {
+    const to = await findRedirectSlug(slug);
+    if (to) permanentRedirect(`/blog/${to}`);
+    notFound();
+  }
 
   const headings = getHeadings(post);
   const related = getRelatedPosts(post, await listPublishedPosts());
@@ -63,6 +85,11 @@ export default async function BlogPostPage({
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-[#050b1a]">
       <BlogHeader />
+      {preview && (
+        <div className="bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-900">
+          Preview only. This post is not public yet.
+        </div>
+      )}
       <main className="flex-1">
         <script
           type="application/ld+json"

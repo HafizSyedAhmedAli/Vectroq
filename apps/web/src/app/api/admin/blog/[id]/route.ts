@@ -62,6 +62,16 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
           where: { id: { not: id } },
           data: { featured: false },
         });
+      // A post that was ever live keeps answering on its old URL.
+      if (d.slug && d.slug !== existing.slug) {
+        await tx.blogSlugRedirect.deleteMany({ where: { fromSlug: d.slug } });
+        if (existing.publishedAt)
+          await tx.blogSlugRedirect.upsert({
+            where: { fromSlug: existing.slug },
+            create: { fromSlug: existing.slug, postId: id },
+            update: { postId: id },
+          });
+      }
       return tx.blogPost.update({
         where: { id },
         data: { ...d, status, publishedAt, updatedBy: g.auth.user.email },

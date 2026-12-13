@@ -9,7 +9,10 @@ const cells = (line: string): string[] =>
     .split("|")
     .map((c) => c.trim());
 
-const isSpecial = (l: string) => /^(#|\||- |\d+\. )/.test(l);
+// ![alt](src): only https:// or site-relative /paths are allowed as the source.
+const IMAGE_RE = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+|\/(?!\/)[^\s)]+)\)$/;
+
+const isSpecial = (l: string) => /^(#|\||- |\d+\. |!\[)/.test(l);
 
 /**
  * Converts the Markdown subset used by Vectroq posts into render blocks.
@@ -17,7 +20,7 @@ const isSpecial = (l: string) => /^(#|\||- |\d+\. )/.test(l);
  *  `## x` h2 · `### x` h3 · `| a | b |` table (`---:` = right aligned)
  *  `- [ ] x` checklist · `- x` list · `1. x` ordered list
  *  whole line `**a = b**` (contains `=` or `→`) formula
- *  `> **Title** text` callout · `:::cta Title | text` call to action
+ *  `![alt](https://…)` image · `> **Title** text` callout · `:::cta Title | text` call to action
  *  anything else: paragraph (consecutive lines are joined), `**bold**` inline
  *
  * A leading `# Title` line is ignored (the title is stored separately).
@@ -72,6 +75,10 @@ export function markdownToBlocks(md: string): BlogBlock[] {
       while (i < lines.length && /^\d+\. /.test(lines[i]))
         items.push(lines[i++].replace(/^\d+\. /, "").trim());
       blocks.push({ type: "ol", items });
+    } else if (IMAGE_RE.test(l)) {
+      const m = IMAGE_RE.exec(l)!;
+      blocks.push({ type: "image", alt: m[1].trim(), src: m[2] });
+      i++;
     } else if (l.startsWith(":::cta ")) {
       const [title, ...rest] = l.slice(7).split("|");
       blocks.push({

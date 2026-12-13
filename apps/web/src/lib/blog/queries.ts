@@ -70,3 +70,34 @@ export const getPublishedPost = cache(
     return { ...rowToSummary(row), body: markdownToBlocks(row.body) };
   },
 );
+
+/** Any post by slug (drafts and scheduled too). For platform-admin previews only. */
+export async function getPostForPreview(
+  slug: string,
+): Promise<BlogPost | null> {
+  const row = await prisma.blogPost.findUnique({ where: { slug } });
+  if (!row) return null;
+  return {
+    ...rowToSummary({ ...row, publishedAt: row.publishedAt ?? new Date() }),
+    body: markdownToBlocks(row.body),
+  };
+}
+
+/** The current slug of a live post whose old slug was `slug`, if any. */
+export async function findRedirectSlug(slug: string): Promise<string | null> {
+  const r = await prisma.blogSlugRedirect.findUnique({
+    where: { fromSlug: slug },
+    select: {
+      post: { select: { slug: true, status: true, publishedAt: true } },
+    },
+  });
+  const p = r?.post;
+  if (
+    !p ||
+    p.status !== "PUBLISHED" ||
+    !p.publishedAt ||
+    p.publishedAt > new Date()
+  )
+    return null;
+  return p.slug;
+}

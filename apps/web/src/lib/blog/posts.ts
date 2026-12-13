@@ -25,6 +25,7 @@ export type BlogBlock =
       rows: string[][];
       align?: ("left" | "right")[];
     }
+  | { type: "image"; src: string; alt: string }
   | { type: "callout"; title: string; text: string }
   | { type: "cta"; title: string; text: string };
 
