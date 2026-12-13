@@ -29,6 +29,11 @@ import {
   type RoomTopologyConfig,
   type RoomTopologyResult,
 } from "./room-topology";
+import {
+  captureModeA,
+  captureModeB,
+  type ShadowCapture,
+} from "./shadow-capture";
 
 // --- Layer conventions this parser expects the CAD file to follow ---
 // A client's actual drawings may use different layer names; treat these
@@ -153,6 +158,13 @@ export interface DxfToGeometryContext {
   junctionSnapping?: boolean;
   /** Stage 3c-1. Internal calibration/test hooks for junction snapping. */
   roomTopology?: RoomTopologyConfig;
+  /**
+   * Stage 3c-2c S2b-1b-i. Only when exactly true, GeometryDetailed.shadowCapture carries an
+   * independent copy of what the legacy Mode B room detector saw and produced. Read-only
+   * observation: it changes no geometry, report, warning or stat, and any other value
+   * (false, undefined, "true", 1) leaves the result exactly as before.
+   */
+  captureShadowInputs?: boolean;
 }
 
 export interface GeometryDetailed {
@@ -165,6 +177,11 @@ export interface GeometryDetailed {
   topology?: TopologyLedger;
   /** Stage 3c-1. Defined only when junction snapping was requested and ran. */
   roomTopology?: RoomTopologyResult;
+  /**
+   * Stage 3c-2c S2b-1b-i. Defined only when `ctx.captureShadowInputs === true`. In memory only:
+   * never part of the geometry, the report or any stored value.
+   */
+  shadowCapture?: ShadowCapture;
 }
 
 /** Public entry point. Signature and output unchanged. */
@@ -305,10 +322,29 @@ export function dxfToGeometryDetailed(
         snapDetection?.status === "DETECTED" ? snapDetection.notes : undefined,
       );
       const geometry: Geometry = { walls, rooms: plan.rooms, openings };
+      // S2b-1b-i: these rooms come from the snapping planner, not the plain legacy detector, so
+      // they are NOT captured as legacy rooms. The capture says detection was not attempted.
+      const snapCapture =
+        ctx.captureShadowInputs === true
+          ? captureModeB({
+              unitTrusted: true,
+              snappingEnabled: true,
+              nearAxis: true,
+              maxRoomGridCells: ctx.maxRoomGridCells,
+              legacySegs,
+              provenance,
+              labels: roomLabels,
+              detection: {
+                status: "NOT_ATTEMPTED",
+                reason: "SNAPPING_ENABLED",
+              },
+            })
+          : undefined;
       return {
         geometry,
         ...(topology ? { topology } : {}),
         roomTopology: plan,
+        ...(snapCapture ? { shadowCapture: snapCapture } : {}),
       };
     }
     // Room detection is unchanged by Stage 3a: it reads the pre-merge segments.
@@ -317,6 +353,24 @@ export function dxfToGeometryDetailed(
       maxCells: ctx.maxRoomGridCells,
       nearAxis,
     });
+    // S2b-1b-i: observe the finished legacy detection, before anything else reads it. The
+    // capture holds independent copies; a detector that threw never reaches this line.
+    const shadowCapture =
+      ctx.captureShadowInputs === true
+        ? captureModeB({
+            unitTrusted: ctx.unitTrusted === true,
+            snappingEnabled: ctx.junctionSnapping === true,
+            nearAxis,
+            maxRoomGridCells: ctx.maxRoomGridCells,
+            legacySegs,
+            provenance,
+            labels: roomLabels,
+            detection:
+              detection.status === "DETECTED"
+                ? { status: "DETECTED", rooms: detection.rooms }
+                : { status: detection.status },
+          })
+        : undefined;
     // Stage 3c-2a/2b: findings are reported for trusted units only (an unconfirmed
     // unit leaves the plan on the pre-3c-2b strict gate, unchanged). Geometry is
     // never modified by either.
@@ -348,7 +402,11 @@ export function dxfToGeometryDetailed(
       ctx.unitTrusted === true
         ? runTopologyDiagnostics(legacySegs, provenance, ctx.report)
         : undefined;
-    return topology ? { geometry, topology } : { geometry };
+    return {
+      geometry,
+      ...(topology ? { topology } : {}),
+      ...(shadowCapture ? { shadowCapture } : {}),
+    };
   }
 
   const rooms: Room[] = [];
@@ -406,7 +464,18 @@ export function dxfToGeometryDetailed(
     ),
   ];
 
-  return { geometry: { walls, rooms, openings } };
+  return {
+    geometry: { walls, rooms, openings },
+    ...(ctx.captureShadowInputs === true
+      ? {
+          shadowCapture: captureModeA({
+            unitTrusted: ctx.unitTrusted === true,
+            snappingEnabled: ctx.junctionSnapping === true,
+            maxRoomGridCells: ctx.maxRoomGridCells,
+          }),
+        }
+      : {}),
+  };
 }
 
 /** Offending segments named in the warning; the rest are counted. */
