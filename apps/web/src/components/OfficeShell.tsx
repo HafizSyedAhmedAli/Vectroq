@@ -238,7 +238,7 @@ export function OfficeShell({
         </div>
 
         <nav
-          className="mt-2 flex-1 space-y-1 overflow-y-auto px-3 pb-3"
+          className="mt-2 flex-1 space-y-1 overflow-y-auto px-3 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Main"
         >
           {links.map((l) => {
