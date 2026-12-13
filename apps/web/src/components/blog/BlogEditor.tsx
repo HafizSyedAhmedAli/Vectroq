@@ -343,7 +343,7 @@ export function BlogEditor({ initial }: { initial: EditorPost }) {
             type="button"
             disabled={disabled}
             onClick={() => save("DRAFT")}
-            className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-semibold hover:border-brand disabled:opacity-50"
+            className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-semibold hover:border-brand disabled:opacity-50 cursor-pointer"
           >
             {live ? "Unpublish (save as draft)" : "Save draft"}
           </button>
@@ -351,7 +351,7 @@ export function BlogEditor({ initial }: { initial: EditorPost }) {
             type="button"
             disabled={disabled}
             onClick={() => save("PUBLISHED")}
-            className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
+            className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50 cursor-pointer"
           >
             {live
               ? "Update published post"
@@ -375,7 +375,7 @@ export function BlogEditor({ initial }: { initial: EditorPost }) {
               type="button"
               disabled={disabled}
               onClick={remove}
-              className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-red-600 disabled:opacity-50"
+              className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-red-600 disabled:opacity-50 cursor-pointer"
             >
               <Trash2 className="size-4" /> Delete
             </button>
