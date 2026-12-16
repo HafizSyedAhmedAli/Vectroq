@@ -27,7 +27,7 @@ const label =
 
 const CHEATSHEET = `## Heading (shows in the table of contents)
 ### Smaller heading
-Plain paragraph with **bold** text.
+Plain paragraph with **bold** and *italic* text.
 - bullet     1. numbered     - [ ] checklist
 | Item | Qty |
 | --- | ---: |
