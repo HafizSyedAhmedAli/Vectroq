@@ -34,8 +34,23 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { afterAll, describe, expect, it } from "vitest";
 
-const SHADOW_MODULES = ["room-grid-shadow", "room-comparison"] as const;
+const SHADOW_MODULES = [
+  "room-grid-shadow",
+  "room-comparison",
+  "parse-dxf-shadow",
+] as const;
 type ShadowModule = (typeof SHADOW_MODULES)[number];
+
+// S2b-1b-ii: the opt-in wrapper is the ONE production module allowed to import the shadow
+// implementation. It is a protected module itself (nothing else may import it, and it is still
+// scanned), and its permission is exact: this file, these two targets, nothing else.
+const WRAPPER_MODULE = "parse-dxf-shadow" as const;
+const WRAPPER_MAY_IMPORT: readonly ShadowModule[] = [
+  "room-grid-shadow",
+  "room-comparison",
+];
+// The shadow implementation modules are skipped by exact path (they import each other).
+const IMPLEMENTATION_MODULES = ["room-grid-shadow", "room-comparison"] as const;
 
 const SOURCE_EXT = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const SKIP_DIRS = new Set([
@@ -199,8 +214,9 @@ export function scanForShadowImports(
   shadowSrcDir: string,
 ): ScanResult {
   const own = new Set(
-    SHADOW_MODULES.flatMap((m) => [join(shadowSrcDir, `${m}.ts`)]),
+    IMPLEMENTATION_MODULES.map((m) => join(shadowSrcDir, `${m}.ts`)),
   );
+  const wrapperFile = join(shadowSrcDir, `${WRAPPER_MODULE}.ts`);
   const scanned: string[] = [];
   const violations: Violation[] = [];
   for (const top of ["packages", "apps"]) {
@@ -211,6 +227,12 @@ export function scanForShadowImports(
       scanned.push(relative(repoRoot, file).split(sep).join("/"));
       for (const imp of importsOf(file, readFileSync(file, "utf8"))) {
         const module = shadowModuleOf(file, imp, shadowSrcDir);
+        if (
+          module &&
+          file === wrapperFile &&
+          WRAPPER_MAY_IMPORT.includes(module)
+        )
+          continue;
         if (module)
           violations.push({
             ...imp,
@@ -250,7 +272,23 @@ describe("S2b-1a shadow import boundary: the real repository", () => {
     ).toBe(true);
   });
 
-  it("excludes tests, test setup and the shadow modules themselves", () => {
+  it("scans the wrapper (it is protected, not exempt) and finds it clean", () => {
+    expect(result.scanned).toContain(
+      "packages/cad-parser/src/parse-dxf-shadow.ts",
+    );
+  });
+
+  it("the wrapper really imports the engine (the exemption is not vacuous) and index.ts does not export it", () => {
+    const wrapper = readFileSync(join(here, "parse-dxf-shadow.ts"), "utf8");
+    const mods = importsOf(join(here, "parse-dxf-shadow.ts"), wrapper)
+      .map((i) => shadowModuleOf(join(here, "parse-dxf-shadow.ts"), i, here))
+      .filter(Boolean);
+    expect(mods).toContain("room-grid-shadow");
+    const index = readFileSync(join(here, "index.ts"), "utf8");
+    expect(index).not.toMatch(/shadow/);
+  });
+
+  it("excludes tests, test setup and the shadow implementation modules themselves", () => {
     expect(result.scanned.filter((f) => /\.(test|spec)\./.test(f))).toEqual([]);
     expect(result.scanned).not.toContain(
       "packages/cad-parser/src/room-grid-shadow.ts",
@@ -485,6 +523,76 @@ describe("S2b-1a shadow import boundary: the guard rejects what it must", () => 
     expect(r.violations.map(describeViolation)).toEqual([
       `apps/web/src/oops.ts: import of "../../../packages/cad-parser/src/room-comparison" reaches room-comparison`,
     ]);
+  });
+});
+
+const W = "packages/cad-parser/src/parse-dxf-shadow.ts";
+
+describe("S2b-1b-ii wrapper permission: exact and one-directional", () => {
+  it("permits the wrapper to import the engine and comparison", () => {
+    const r = scan({
+      [W]: `import { a } from "./room-grid-shadow";\nimport { compareRooms } from "./room-comparison";\nexport const w = [a, compareRooms];`,
+    });
+    expect(r.scanned).toContain(W);
+    expect(r.violations).toEqual([]);
+  });
+
+  it("permits the wrapper in every import form for the two permitted targets", () => {
+    const r = scan({
+      [W]: `import type { T } from "./room-grid-shadow";\nexport * from "./room-comparison";\nexport const l = () => import("./room-grid-shadow");`,
+    });
+    expect(r.violations).toEqual([]);
+  });
+
+  it("rejects any other production module importing the wrapper (every form)", () => {
+    for (const src of [
+      `import { parseDxfWithShadow } from "./parse-dxf-shadow";`,
+      `import type { ShadowDiagnostic } from "./parse-dxf-shadow";`,
+      `export * from "./parse-dxf-shadow";`,
+      `export { parseDxfWithShadow } from "./parse-dxf-shadow";`,
+      `export const f = () => import("./parse-dxf-shadow");`,
+      `const m = require("./parse-dxf-shadow");\nexport default m;`,
+      `export const p = require.resolve("./parse-dxf-shadow");`,
+      `import w = require("./parse-dxf-shadow");\nexport default w;`,
+    ]) {
+      const r = scan({ [W]: `export const w = 1;`, [A]: src });
+      expect(r.violations.map((v) => v.module)).toEqual(["parse-dxf-shadow"]);
+    }
+  });
+
+  it("rejects index.ts re-exporting the wrapper", () => {
+    const r = scan({
+      [W]: `export const w = 1;`,
+      "packages/cad-parser/src/index.ts": `export * from "./parse-dxf-shadow";`,
+    });
+    expect(r.violations).toHaveLength(1);
+  });
+
+  it("rejects another production module importing the engine, even beside the wrapper", () => {
+    const r = scan({
+      [W]: `import { a } from "./room-grid-shadow";\nexport const w = a;`,
+      [A]: `import { a } from "./room-grid-shadow";\nexport const x = a;`,
+      "packages/cad-parser/src/other.ts": `import { compareRooms } from "./room-comparison";\nexport const y = compareRooms;`,
+    });
+    expect(r.violations.map((v) => v.file).sort()).toEqual(
+      [A, "packages/cad-parser/src/other.ts"].sort(),
+    );
+  });
+
+  it("does not exempt a same-named file in another directory", () => {
+    const r = scan({
+      "apps/web/src/parse-dxf-shadow.ts": `import { a } from "../../../packages/cad-parser/src/room-grid-shadow";\nexport const w = a;`,
+    });
+    expect(r.violations.map((v) => v.file)).toEqual([
+      "apps/web/src/parse-dxf-shadow.ts",
+    ]);
+  });
+
+  it("rejects the wrapper importing itself or anything not on its list", () => {
+    const r = scan({
+      [W]: `import { w } from "./parse-dxf-shadow";\nexport const z = w;`,
+    });
+    expect(r.violations.map((v) => v.module)).toEqual(["parse-dxf-shadow"]);
   });
 });
 

@@ -20,6 +20,7 @@ import {
 } from "./room-grid-coordinates";
 import {
   DEFAULT_SHADOW_MAX_SEGMENTS,
+  SHADOW_SEGMENT_CEILING,
   runRoomGridShadow,
   type RoomGridShadowHooks,
   type RoomGridShadowInput,
@@ -240,6 +241,70 @@ describe("S2b-1a shadow: eligibility", () => {
         status: "INVALID",
         reason: "INVALID_OPTIONS",
       });
+  });
+
+  it("the 10,000 hard ceiling cannot be bypassed by a direct engine call", () => {
+    expect(SHADOW_SEGMENT_CEILING).toBe(10_000);
+    expect(SHADOW_SEGMENT_CEILING).toBe(DEFAULT_SHADOW_MAX_SEGMENTS);
+    for (const v of [10_001, 1_000_000, Number.MAX_SAFE_INTEGER]) {
+      let touched = 0;
+      const b = build(twoRooms());
+      const r = runRoomGridShadow(b.input, {
+        enabled: true,
+        maxSegments: v,
+        hooks: {
+          buildModel: () => (touched++, undefined as never),
+          detect: () => (touched++, undefined as never),
+          compare: () => (touched++, undefined as never),
+        },
+      });
+      expect(r).toMatchObject({
+        status: "INVALID",
+        reason: "SEGMENT_LIMIT_ABOVE_CEILING",
+        segmentLimit: 10_000, // reported as the ceiling, never the requested value
+        model: null,
+        nearAxis: null,
+        comparison: null,
+      });
+      expect(touched).toBe(0); // no processing began
+    }
+  });
+
+  it("the ceiling is refused before the input is even read, so a huge input costs nothing", () => {
+    const hostile = new Proxy([], {
+      get() {
+        throw new Error("input must not be read");
+      },
+    }) as unknown as Seg[];
+    const r = runRoomGridShadow(
+      build(twoRooms(), { legacySegs: hostile }).input,
+      {
+        enabled: true,
+        maxSegments: 10_001,
+      },
+    );
+    expect(r.reason).toBe("SEGMENT_LIMIT_ABOVE_CEILING");
+  });
+
+  it("exactly 10,000 and lower custom limits are still accepted, and the default is unchanged", () => {
+    for (const v of [5, 6, 9_999, 10_000, undefined]) {
+      const r = runRoomGridShadow(build(twoRooms()).input, {
+        enabled: true,
+        ...(v === undefined ? {} : { maxSegments: v }),
+      });
+      expect(r.status).toBe("COMPARED");
+      expect(r.segmentLimit).toBe(v ?? 10_000);
+    }
+    // an over-limit PLAN against a valid limit is still the typed budget result
+    expect(
+      runRoomGridShadow(build(twoRooms()).input, {
+        enabled: true,
+        maxSegments: 4,
+      }),
+    ).toMatchObject({
+      status: "OVER_BUDGET",
+      reason: "SEGMENT_COUNT_OVER_LIMIT",
+    });
   });
 
   it("an invalid cell limit is INVALID_OPTIONS", () => {

@@ -59,6 +59,13 @@ import {
 /** Default conservative input budget (mirrors the Stage 3c-1 planner's order of magnitude). */
 export const DEFAULT_SHADOW_MAX_SEGMENTS = 10_000;
 
+/**
+ * The HARD segment ceiling. A caller may lower `maxSegments` but never raise it: a request above
+ * this is refused (INVALID / SEGMENT_LIMIT_ABOVE_CEILING) before any input is read. It is not
+ * clamped. The default equals the ceiling.
+ */
+export const SHADOW_SEGMENT_CEILING = DEFAULT_SHADOW_MAX_SEGMENTS;
+
 export type RoomGridShadowStatus =
   | "COMPARED"
   | "DISABLED"
@@ -80,6 +87,7 @@ export type RoomGridShadowReason =
   | "SNAPPING_ENABLED"
   | "NO_SEGMENTS"
   | "INVALID_OPTIONS"
+  | "SEGMENT_LIMIT_ABOVE_CEILING"
   | "INVALID_INPUT"
   | "INVALID_SEGMENT"
   | "SEGMENT_COUNT_OVER_LIMIT"
@@ -149,7 +157,11 @@ export interface RoomGridShadowHooks {
 export interface RoomGridShadowOptions {
   /** The shadow runs only when this is exactly `true`; anything else is DISABLED. */
   enabled?: boolean;
-  /** Positive safe integer; default 10,000. Never silently disabled: invalid values are INVALID_OPTIONS. */
+  /**
+   * Positive safe integer; default 10,000, which is also the hard ceiling (SHADOW_SEGMENT_CEILING).
+   * Invalid values are INVALID_OPTIONS; values above the ceiling are SEGMENT_LIMIT_ABOVE_CEILING.
+   * Never silently disabled, never clamped.
+   */
   maxSegments?: number;
   comparison?: RoomComparisonOptions;
   hooks?: RoomGridShadowHooks;
@@ -293,6 +305,8 @@ function evaluate(
   if (options.maxSegments !== undefined) {
     if (!Number.isSafeInteger(options.maxSegments) || options.maxSegments < 1)
       throw new Stop("INVALID", "INVALID_OPTIONS");
+    if (options.maxSegments > SHADOW_SEGMENT_CEILING)
+      throw new Stop("INVALID", "SEGMENT_LIMIT_ABOVE_CEILING");
     limit = options.maxSegments;
   }
   if (typeof input !== "object" || input === null)
