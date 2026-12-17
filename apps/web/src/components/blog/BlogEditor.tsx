@@ -387,7 +387,10 @@ export function BlogEditor({ initial }: { initial: EditorPost }) {
         <p className={label}>Live preview</p>
         <div
           data-testid="preview"
-          className="mt-1 rounded-2xl border border-stone-200 bg-white p-5"
+          // In the dark office theme --color-white is remapped to a navy surface, which
+          // made `dark:text-white` headings navy-on-navy. Restore real white here so
+          // the preview matches the public page.
+          className="mt-1 rounded-2xl border border-stone-200 bg-white p-5 [--color-white:#fff] dark:bg-[#050b1a]"
         >
           <h1 className="text-3xl font-extrabold text-brand-black">
             {p.title || "Untitled"}
