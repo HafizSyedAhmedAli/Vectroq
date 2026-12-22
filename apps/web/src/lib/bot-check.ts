@@ -39,9 +39,16 @@ export async function verifyTurnstile(
         body: new URLSearchParams({ secret, response: token, remoteip: ip }),
       },
     );
-    const data = (await res.json()) as { success?: boolean };
+    const data = (await res.json()) as {
+      success?: boolean;
+      "error-codes"?: string[];
+    };
+    if (data.success !== true) {
+      console.error("Turnstile rejected:", data["error-codes"]);
+    }
     return data.success === true;
-  } catch {
+  } catch (err) {
+    console.error("Turnstile verification request failed:", err);
     return false; // secret is set, so fail closed
   }
 }

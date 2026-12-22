@@ -27,7 +27,10 @@ function loadScript(): Promise<void> {
         async: true,
       });
     s.addEventListener("load", () => resolve());
-    s.addEventListener("error", () => reject(new Error("turnstile")));
+    s.addEventListener("error", () => {
+      s.remove(); // so the next attempt requests it again
+      reject(new Error("turnstile"));
+    });
     if (!existing) document.head.appendChild(s);
   });
 }
@@ -46,12 +49,14 @@ export function TurnstileWidget({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [verified, setVerified] = useState(false);
+  const [problem, setProblem] = useState("");
 
   useEffect(() => {
     let id: string | undefined;
     let cancelled = false;
     const report = (token: string) => {
       setVerified(token !== "");
+      if (token) setProblem("");
       onToken(token);
     };
     loadScript()
@@ -61,10 +66,22 @@ export function TurnstileWidget({
           sitekey: siteKey,
           callback: report,
           "expired-callback": () => report(""),
-          "error-callback": () => report(""),
+          "error-callback": (code: string) => {
+            report("");
+            console.error(`Turnstile error ${code}`);
+            setProblem(
+              `The security check couldn't run (error ${code}). Please reload the page. If it keeps happening, contact the company directly.`,
+            );
+            return true; // tells Turnstile the error is handled
+          },
         });
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled)
+          setProblem(
+            "The security check didn't load. Check your connection or ad blocker, then reload the page.",
+          );
+      });
     return () => {
       cancelled = true;
       if (id) window.turnstile?.remove(id);
@@ -73,10 +90,11 @@ export function TurnstileWidget({
 
   return (
     <div
-      className={verified ? "hidden" : "mt-6 flex justify-center"}
+      className={verified ? "hidden" : "mt-6 flex flex-col items-center gap-2"}
       aria-live="polite"
     >
       <div ref={ref} />
+      {problem && <p className="text-sm text-red-600">{problem}</p>}
     </div>
   );
 }

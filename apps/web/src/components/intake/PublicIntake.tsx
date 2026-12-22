@@ -34,6 +34,12 @@ export function PublicIntake({
     data: LeadIntakeInput,
     planFile: File | null,
   ): Promise<IntakeSubmitResult> {
+    // Don't send a request the server is certain to reject.
+    if (SITE_KEY && !token.current) {
+      throw new Error(
+        "The security check hasn't finished. Complete it below the form, then submit again.",
+      );
+    }
     try {
       const res = await fetch(
         "/api/leads",
