@@ -1,0 +1,58 @@
+{
+  "fixtures": [
+    {
+      "id": "sample-house",
+      "path": "packages/cad-parser/fixtures/sample-house.dxf",
+      "category": "synthetic",
+      "wallLinesRepresent": "unknown",
+      "expectedRoomCount": {
+        "value": 3,
+        "source": "packages/cad-parser/scripts/generate-fixture.py draws three room outlines"
+      },
+      "annotationPath": null,
+      "knownLimitations": [
+        "Synthetic.",
+        "Mode A: closed polylines, so the shadow is ineligible."
+      ]
+    },
+    {
+      "id": "unitless-40x30",
+      "path": "packages/cad-parser/fixtures/unitless-40x30.dxf",
+      "category": "synthetic",
+      "wallLinesRepresent": "unknown",
+      "expectedRoomCount": null,
+      "annotationPath": null,
+      "knownLimitations": ["Synthetic single outline with no unit header."]
+    },
+    {
+      "id": "whole-house-simple-plan",
+      "path": "packages/cad-parser/fixtures/whole_house_simple_plan.dxf",
+      "category": "synthetic",
+      "wallLinesRepresent": "unknown",
+      "expectedRoomCount": {
+        "value": 7,
+        "source": "packages/cad-parser/scripts/generate-whole-house.py labels seven rooms (generator design, not a survey)"
+      },
+      "annotationPath": null,
+      "knownLimitations": [
+        "Synthetic, perfectly axis-aligned; says nothing about jittered real drawings.",
+        "Byte-identical to apps/web/public/samples/sample-house-plan.dxf.",
+        "No unit header; millimetre is confirmed from the generator script."
+      ],
+      "confirmedUnit": "millimetre"
+    },
+    {
+      "id": "whole-house-connected",
+      "path": "packages/cad-parser/fixtures/whole_house_connected.dxf",
+      "category": "synthetic",
+      "wallLinesRepresent": "unknown",
+      "expectedRoomCount": null,
+      "annotationPath": null,
+      "knownLimitations": [
+        "Synthetic variant of the whole-house plan.",
+        "No unit header; millimetre is confirmed from the generator script."
+      ],
+      "confirmedUnit": "millimetre"
+    }
+  ]
+}

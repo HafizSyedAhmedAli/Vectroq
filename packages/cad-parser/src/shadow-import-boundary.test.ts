@@ -685,3 +685,123 @@ describe("S2b-1a shadow import boundary: scanner internals", () => {
     ]);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// S2b-1b-iv: production code must not reach the offline evaluation harness
+// (packages/boq-engine/eval) or any test-support module. Paths only: cad-parser gains no
+// dependency on boq-engine.
+
+/** Why a production import is forbidden, or null. */
+function harnessReason(
+  root: string,
+  file: string,
+  imp: FoundImport,
+): string | null {
+  // A computed specifier cannot be resolved, so it could spell anything.
+  if (imp.kind === "dynamic-non-literal") return "non-literal import";
+  const spec = imp.specifier;
+  if (/^\.\.?(?:\/|$)/.test(spec)) {
+    const target = relative(root, resolve(dirname(file), spec))
+      .split(sep)
+      .join("/");
+    if (/^packages\/boq-engine\/eval(?:\/|$)/.test(target))
+      return "evaluation harness";
+  } else if (/(?:^|\/)(?:boq-engine\/eval|eval\/shadow)(?:\/|$)/.test(spec))
+    return "evaluation harness";
+  if (/(?:^|\/)__tests__(?:\/|$)|\.test\.[^/]*$/.test(spec))
+    return "test module";
+  return null;
+}
+
+function scanForHarnessImports(root: string): string[] {
+  const out: string[] = [];
+  for (const top of ["packages", "apps"]) {
+    const dir = join(root, top);
+    if (!existsSync(dir)) continue;
+    for (const file of walk(dir)) {
+      const rel = relative(root, file).split(sep).join("/");
+      // The harness may import itself.
+      if (rel.startsWith("packages/boq-engine/eval/")) continue;
+      for (const imp of importsOf(file, readFileSync(file, "utf8"))) {
+        const why = harnessReason(root, file, imp);
+        if (why) out.push(`${rel}: ${imp.kind} (${why})`);
+      }
+    }
+  }
+  return out.sort();
+}
+
+describe("S2b-1b-iv evaluation harness boundary", () => {
+  const HELPER = "../eval/shadow/__tests__/capture.test.support"; // from boq-engine/src
+  const PROD = "packages/boq-engine/src/prod.ts";
+
+  it("holds in the real repository", () => {
+    expect(scanForHarnessImports(repoRoot)).toEqual([]);
+  });
+
+  it.each([
+    ["static", `import { captureForEvaluation } from "${HELPER}";`, "import"],
+    ["side effect", `import "${HELPER}";`, "import"],
+    ["import type", `import type { T } from "${HELPER}";`, "import"],
+    ["re-export", `export * from "${HELPER}";`, "export-from"],
+    ["named re-export", `export { a } from "${HELPER}";`, "export-from"],
+    ["require", `const a = require("${HELPER}");`, "require"],
+    ["require.resolve", `require.resolve("${HELPER}");`, "require"],
+    ["import-equals", `import a = require("${HELPER}");`, "import-equals"],
+    [
+      "dynamic",
+      `export const f = () => import("${HELPER}");`,
+      "dynamic-import",
+    ],
+    [
+      "type query",
+      `export type T = typeof import("${HELPER}");`,
+      "type-import",
+    ],
+    [
+      "package path",
+      `import a from "@vectroq/boq-engine/eval/shadow/__tests__/evaluate";`,
+      "import",
+    ],
+  ])("rejects a %s import of the harness", (_name, source, kind) => {
+    const { root } = fixture({ [PROD]: source });
+    expect(scanForHarnessImports(root)).toEqual([
+      `${PROD}: ${kind} (evaluation harness)`,
+    ]);
+  });
+
+  it.each([
+    [
+      `export const f = () => import("../eval/" + "shadow/__tests__/evaluate");`,
+    ],
+    [`export const f = (p: string) => import(p);`],
+    [`export const f = (p: string) => require(\`../eval/\${p}\`);`],
+  ])("rejects the computed specifier in %s", (source) => {
+    const { root } = fixture({ [PROD]: source });
+    expect(scanForHarnessImports(root)).toEqual([
+      `${PROD}: dynamic-non-literal (non-literal import)`,
+    ]);
+  });
+
+  it("rejects apps and test-support modules too", () => {
+    const { root } = fixture({
+      "apps/web/src/a.ts": `import "../../../packages/boq-engine/eval/shadow/__tests__/dataset";`,
+      "apps/web/src/b.ts": `import { x } from "./x.test.support";`,
+    });
+    expect(scanForHarnessImports(root)).toEqual([
+      "apps/web/src/a.ts: import (evaluation harness)",
+      "apps/web/src/b.ts: import (test module)",
+    ]);
+  });
+
+  it("permits tests, the harness itself and ordinary imports", () => {
+    const { root } = fixture({
+      "packages/boq-engine/eval/shadow/__tests__/a.ts": `import "./capture.test.support";`,
+      "packages/boq-engine/eval/tool.ts": `import "./shadow/__tests__/capture.test.support";`,
+      "packages/boq-engine/src/a.test.ts": `import "${HELPER}";`,
+      "packages/boq-engine/src/ok.ts": `import { a } from "./calculate-boq";\nexport const f = () => import("./material-quantities");`,
+      "packages/cad-parser/src/uses-eval.ts": `import { x } from "./evaluate-shadow";`,
+    });
+    expect(scanForHarnessImports(root)).toEqual([]);
+  });
+});

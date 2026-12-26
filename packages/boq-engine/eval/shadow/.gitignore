@@ -1,0 +1,4 @@
+out/
+# Client drawings, their annotations and inventory stay local.
+data/real/*
+!data/real/.gitkeep
