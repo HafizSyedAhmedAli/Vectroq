@@ -23,7 +23,12 @@ const run = (
   deps = {},
 ) =>
   evaluateFixture(
-    { entry: entry(), dxfText, annotationText: null, ...over },
+    {
+      entry: entry(),
+      dxf: Buffer.from(dxfText),
+      annotationText: null,
+      ...over,
+    },
     deps,
   ).result;
 
@@ -34,7 +39,7 @@ describe("evaluation", () => {
     expect(r.baseline.roomCount).toBe(3);
     expect(r.legacyVsShadow?.matched).toHaveLength(3);
     expect(r.legacyVsShadow?.roomCount.delta).toBe(0);
-    expect(r.boq?.wallDerivedUnchanged).toBe(true);
+    expect(r.boq?.shadowPathShell).toBe("IDENTICAL");
     expect(r.boq?.costs.map((c) => c.total.absolute)).toEqual([0, 0, 0]);
   });
 
@@ -42,7 +47,7 @@ describe("evaluation", () => {
     const first = JSON.stringify(run(NEAR_AXIS));
     expect(JSON.stringify(run(NEAR_AXIS))).toBe(first);
     expect(first).not.toMatch(/elapsed|Ms"|HeapDelta/);
-    const inventory = loadInventory();
+    const { entries: inventory } = loadInventory();
     expect(JSON.stringify(runEvaluation(inventory).report)).toBe(
       JSON.stringify(runEvaluation([...inventory].reverse()).report),
     );
@@ -70,8 +75,8 @@ describe("evaluation", () => {
       newlyDetected: 1,
       missing: 0,
     });
-    expect(r.boq?.quantities.floorArea.absolute).toBeGreaterThan(100);
-    expect(r.boq?.wallDerivedUnchanged).toBe(true);
+    expect(r.boq?.roomDerived.floorArea.absolute).toBeGreaterThan(100);
+    expect(r.boq?.shadowPathShell).toBe("IDENTICAL");
   });
 
   it("reports an unresolved cluster as AMBIGUOUS, not as a comparison", () => {
@@ -187,28 +192,30 @@ describe("isolation and BOQ", () => {
     );
     expect(r.shadow?.status).toBe("COMPARED");
     expect(snapshot()).toEqual(before);
-    expect(r.boq?.quantities.floorArea.absolute).toBe(0);
+    expect(r.boq?.roomDerived.floorArea.absolute).toBe(0);
     expect(createHash("sha256").update(HOUSE).digest("hex")).toBe(r.dxfSha256);
     expect(JSON.stringify(r)).not.toMatch(/"(shapes|x1|labelX)"/);
   });
 
-  it("prices both room sets with one rate card and never mutates the baseline", () => {
-    const { geometry } = parseDxf(HOUSE);
-    const original = JSON.stringify(geometry);
-    const bigger: Room[] = geometry.rooms.map((r) => ({
-      ...r,
-      area: r.area * 1.1,
-    }));
-    const c = compareBoq(geometry, bigger);
-    expect(c.quantities.floorArea.percent).toBeCloseTo(10);
-    expect(c.quantities.wetRoomArea.percent).toBeCloseTo(10);
-    expect(c.quantities.bathroomCount.absolute).toBe(0);
-    expect(c.quantities.kitchenCount.legacy).toBe(1);
-    expect(c.wallDerivedUnchanged).toBe(true);
-    expect(c.costs[0].total.absolute).toBeGreaterThan(0);
-    expect(c.costs[0].changedItems.map((i) => i.itemType)).not.toContain(
-      "masonry",
+  it("facts report the final shadow status, not the wrapper's", () => {
+    const r = run(
+      HOUSE,
+      {},
+      {
+        engine: () => {
+          throw new Error("boom");
+        },
+      },
     );
-    expect(JSON.stringify(geometry)).toBe(original);
+    expect(r.facts).toMatchObject({
+      shadowStatus: "ERROR",
+      shadowReason: "HARNESS_ENGINE_THREW",
+    });
+  });
+
+  it("refuses to raise the grid-cell ceiling", () => {
+    expect(() =>
+      run(HOUSE, { limits: { maxRoomGridCells: 10_000_000 } }),
+    ).toThrow(RangeError);
   });
 });

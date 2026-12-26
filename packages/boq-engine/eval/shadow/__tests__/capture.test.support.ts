@@ -1,5 +1,6 @@
 // Test support, not a test. The one harness file that requests the S2b-1b-i
-// capture; the name follows the scope guard in shadow-capture.test.ts.
+// capture. shadow-capture.test.ts permits it by its exact path, so renaming or
+// moving it, or adding a second requester, fails that guard.
 import {
   parseDxf,
   type ParseOptions,

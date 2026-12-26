@@ -1,9 +1,22 @@
 import type { ShadowDiagnostic } from "../../../../cad-parser/src/parse-dxf-shadow";
-import type { BoqComparison } from "./boq-compare";
-import type { GroundTruthResult } from "./ground-truth";
+import type { BoqComparison, Tolerance } from "./boq-compare";
+import type { GroundTruthResult, IouOptions } from "./ground-truth";
 import type { PairComparison } from "./compare-pair";
 
-export const REPORT_SCHEMA_VERSION = 1 as const;
+export const REPORT_SCHEMA_VERSION = 2 as const;
+
+export interface EvalOptions {
+  iou?: IouOptions;
+  boqTolerance?: Partial<Tolerance>;
+}
+
+export type DrawingStatus =
+  | "OK"
+  | "ENTRY_REJECTED"
+  | "DRAWING_PATH_REJECTED"
+  | "DRAWING_MISSING"
+  | "DRAWING_UNREADABLE"
+  | "EVALUATION_ERROR";
 
 export type Category = "synthetic" | "real-architectural";
 export type WallLineMeaning =
@@ -36,8 +49,8 @@ export interface FixtureEntry {
   expectedRoomCount: { value: number; source: string } | null;
   /** Relative to the repository root. */
   annotationPath: string | null;
+  /** For people reading the inventory; not copied into reports. */
   knownLimitations: string[];
-  recorded?: DrawingFacts;
 }
 
 /** Deterministic: no timings, no memory, no absolute paths, no coordinates. */
@@ -45,9 +58,11 @@ export interface FixtureResult {
   id: string;
   path: string;
   category: Category;
-  dxfSha256: string;
+  /** SHA-256 of the file's bytes; null if the drawing was not read. */
+  dxfSha256: string | null;
+  input: { drawing: DrawingStatus };
   baseline: {
-    status: "PARSED" | "PARSE_FAILED";
+    status: "PARSED" | "PARSE_FAILED" | "NOT_RUN";
     errorName: string | null;
     roomCount: number | null;
   };

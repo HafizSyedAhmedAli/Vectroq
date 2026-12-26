@@ -13,16 +13,20 @@ import {
   compareRooms,
   type RoomComparison,
 } from "../../../../cad-parser/src/room-comparison";
-import { roomGridSize } from "../../../../cad-parser/src/room-grid";
+import {
+  MAX_ROOM_GRID_CELLS,
+  roomGridSize,
+} from "../../../../cad-parser/src/room-grid";
 import { runRoomGridShadow } from "../../../../cad-parser/src/room-grid-shadow";
 import type { Room } from "../../../../shared-types/src";
 import { captureForEvaluation } from "./capture.test.support";
 import { compareBoq } from "./boq-compare";
 import { summarisePair } from "./compare-pair";
 import { drawingPresence } from "./drawing";
-import { evaluateGroundTruth } from "./ground-truth";
+import { evaluateGroundTruth, type GroundTruthStatus } from "./ground-truth";
 import type {
   DrawingFacts,
+  EvalOptions,
   FixtureEntry,
   FixtureResult,
   Timing,
@@ -30,10 +34,14 @@ import type {
 
 export interface EvaluateInput {
   entry: FixtureEntry;
-  dxfText: string;
+  /** The file's bytes. They identify the drawing; decoding is only for parsing. */
+  dxf: Buffer;
   annotationText: string | null;
-  /** May only lower the parser's ceilings. */
+  /** Why there is no annotation text. */
+  annotationStatus?: GroundTruthStatus;
+  /** Lowers the parser's ceilings. A higher grid-cell limit is refused. */
   limits?: { maxSegments?: number; maxRoomGridCells?: number };
+  options?: EvalOptions;
 }
 
 /** Test seams. */
@@ -56,10 +64,14 @@ export function evaluateFixture(
   input: EvaluateInput,
   deps: EvaluateDeps = {},
 ): { result: FixtureResult; timing: Timing } {
-  const { entry, dxfText } = input;
+  const { entry } = input;
+  if ((input.limits?.maxRoomGridCells ?? 0) > MAX_ROOM_GRID_CELLS)
+    throw new RangeError("maxRoomGridCells may only be lowered");
+  // Same decoding as the upload route (File.text()).
+  const dxfText = input.dxf.toString("utf8");
   const engine = deps.engine ?? runRoomGridShadow;
   const now = deps.now ?? (() => performance.now());
-  const sha = createHash("sha256").update(dxfText).digest("hex");
+  const sha = createHash("sha256").update(input.dxf).digest("hex");
   const options: ParseOptions = {
     ...(entry.confirmedUnit !== undefined
       ? { confirmedUnit: entry.confirmedUnit as ParseOptions["confirmedUnit"] }
@@ -80,6 +92,8 @@ export function evaluateFixture(
   ) =>
     evaluateGroundTruth({
       annotationText: input.annotationText,
+      annotationStatus: input.annotationStatus,
+      iou: input.options?.iou,
       fixtureId: entry.id,
       dxfSha256: sha,
       wallLinesRepresent: entry.wallLinesRepresent,
@@ -95,6 +109,7 @@ export function evaluateFixture(
     path: entry.path,
     category: entry.category,
     dxfSha256: sha,
+    input: { drawing: "OK" },
     baseline: { status: "PARSE_FAILED", errorName: null, roomCount: null },
     facts: null,
     shadow: null,
@@ -216,8 +231,8 @@ export function evaluateFixture(
     mode: capture?.mode ?? null,
     unitTrusted: !unit.needsConfirmation,
     unitFeetPerUnit: unit.feetPerUnit,
-    shadowStatus: diag.status,
-    shadowReason: diag.reason,
+    shadowStatus: status,
+    shadowReason: reason,
     ...presence,
     rotationDeg: Math.round(((rotationRad * 180) / Math.PI) * 1e4) / 1e4,
     // The legacy parser's own count, so it exists even when the shadow declines.
@@ -229,7 +244,11 @@ export function evaluateFixture(
   result.facts = facts;
   if (rooms && comparison) {
     result.legacyVsShadow = summarisePair(legacyRooms, rooms, comparison);
-    result.boq = compareBoq(baseline.geometry, rooms);
+    result.boq = compareBoq(
+      baseline.geometry,
+      { ...wrapped.geometry, rooms },
+      input.options?.boqTolerance,
+    );
   }
   result.groundTruth = truthFor({
     unitTrusted: facts.unitTrusted,

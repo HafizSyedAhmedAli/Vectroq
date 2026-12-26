@@ -62,19 +62,25 @@ export function overlaps(a: Rect[][], b: Rect[][]) {
 
 /**
  * Every one-to-one match (compareRooms only lists a capped subset). Same rule:
- * slivers never match, best IoU first. Exact for thresholds above 0.5.
+ * rooms under minArea never match, best IoU first. Exact for thresholds above 0.5.
  */
-export function matchRooms(a: Room[], b: Room[], iouThreshold: number) {
+export function matchRooms(
+  a: Room[],
+  b: Room[],
+  iouThreshold: number,
+  minArea: number = ROOM_COMPARISON_DEFAULTS.sliverAreaSqFt,
+) {
   const ra = a.map(roomRects);
   const rb = b.map(roomRects);
   const areaA = ra.map(rectsArea);
   const areaB = rb.map(rectsArea);
-  const min = ROOM_COMPARISON_DEFAULTS.sliverAreaSqFt;
   const candidates = overlaps(ra, rb)
     .map((o) => ({ ...o, iou: o.area / (areaA[o.a] + areaB[o.b] - o.area) }))
     .filter(
       (o) =>
-        areaA[o.a] >= min && areaB[o.b] >= min && o.iou >= iouThreshold - 1e-12,
+        areaA[o.a] >= minArea &&
+        areaB[o.b] >= minArea &&
+        o.iou >= iouThreshold - 1e-12,
     )
     .sort((p, q) => q.iou - p.iou || p.a - q.a || p.b - q.b);
   const usedA = new Set<number>();

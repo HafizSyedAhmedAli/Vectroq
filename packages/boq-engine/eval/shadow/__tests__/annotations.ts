@@ -1,7 +1,16 @@
 // Independent, manually verified room annotations. Format: ../README.md.
+import { parseUnitChoice, unitDefFor } from "../../../../cad-parser/src/units";
 import { overlaps, rectsArea, type Point } from "./geometry";
 
-export const ANNOTATION_SCHEMA_VERSION = 1;
+export const ANNOTATION_SCHEMA_VERSION = 2;
+export const ROOM_TYPES = [
+  "bathroom",
+  "kitchen",
+  "bedroom",
+  "living_general",
+  "other_unknown",
+] as const;
+export type TruthRoomType = (typeof ROOM_TYPES)[number];
 export const CLASSIFICATIONS = [
   "room",
   "courtyard",
@@ -22,6 +31,8 @@ export interface AnnotatedRoom {
   label: string | null;
   referenceAreaSqFt: number;
   classification: (typeof CLASSIFICATIONS)[number];
+  /** Required when classification is "room", null otherwise. */
+  roomType: TruthRoomType | null;
   confidence: (typeof CONFIDENCE)[number];
   notes: string;
 }
@@ -30,6 +41,8 @@ export interface Annotation {
   fixtureId: string;
   dxfSha256: string;
   independentOfParserOutput: true;
+  /** Established by the reviewer from the drawing, not taken from a parser. */
+  drawingUnit: string;
   measurementConvention: (typeof CONVENTIONS)[number];
   reviewer: { name: string; date: string };
   rooms: AnnotatedRoom[];
@@ -43,6 +56,14 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
 const isText = (v: unknown) => typeof v === "string" && v.trim() !== "";
 const has = (list: readonly string[], v: unknown) =>
   typeof v === "string" && list.includes(v);
+
+export function feetPerUnitOf(unit: unknown): number | null {
+  try {
+    return unitDefFor(parseUnitChoice(unit)).feetPerUnit;
+  } catch {
+    return null;
+  }
+}
 
 export function parseAnnotation(text: string): AnnotationOutcome {
   let a: unknown;
@@ -69,6 +90,7 @@ export function parseAnnotation(text: string): AnnotationOutcome {
     a.independentOfParserOutput === true,
     "independentOfParserOutput must be true",
   );
+  need(feetPerUnitOf(a.drawingUnit) !== null, "drawingUnit is not supported");
   need(
     has(CONVENTIONS, a.measurementConvention),
     "invalid measurementConvention",
@@ -101,12 +123,19 @@ export function parseAnnotation(text: string): AnnotationOutcome {
     );
     need(r.label === null || isText(r.label), `${at}.label: string or null`);
     need(
-      typeof r.referenceAreaSqFt === "number" && r.referenceAreaSqFt > 0,
+      Number.isFinite(r.referenceAreaSqFt) &&
+        (r.referenceAreaSqFt as number) > 0,
       `${at}.referenceAreaSqFt must be positive`,
     );
     need(
       has(CLASSIFICATIONS, r.classification),
       `${at}.classification invalid`,
+    );
+    need(
+      r.classification === "room"
+        ? has(ROOM_TYPES, r.roomType)
+        : r.roomType === null || r.roomType === undefined,
+      `${at}.roomType is required for rooms and null otherwise`,
     );
     need(has(CONFIDENCE, r.confidence), `${at}.confidence invalid`);
     need(typeof r.notes === "string", `${at}.notes must be a string`);
@@ -121,6 +150,8 @@ const AXIS_TOLERANCE_FT = 0.1;
 const OVERLAP_TOLERANCE_SQFT = 0.5;
 
 export interface TruthRoom extends AnnotatedRoom {
+  /** Position in annotation.rooms; reports use this instead of the id. */
+  index: number;
   rects: [number, number, number, number][];
   boundaryAreaSqFt: number;
 }
@@ -151,7 +182,8 @@ export function toParserFrame(
   const round = (v: number) => Math.round(v * 1e6) / 1e6;
   const errors: string[] = [];
   const rooms: TruthRoom[] = [];
-  for (const room of annotation.rooms) {
+  for (const [index, room] of annotation.rooms.entries()) {
+    const at = `rooms[${index}]`;
     const pts = room.boundary.map((p) => ({
       x: round((c * p.x - s * p.y) * feetPerUnit),
       y: round((s * p.x + c * p.y) * feetPerUnit),
@@ -169,7 +201,7 @@ export function toParserFrame(
       return a.x !== b.x && a.y !== b.y;
     });
     if (skewed) {
-      errors.push(`${room.id}: boundary is not rectilinear`);
+      errors.push(`${at}: boundary is not rectilinear`);
       continue;
     }
     const xs = [...new Set(pts.map((p) => p.x))].sort((a, b) => a - b);
@@ -188,10 +220,10 @@ export function toParserFrame(
       ) / 2;
     const area = rectsArea(rects);
     if (!(area > 0) || Math.abs(area - shoelace) > 1e-3) {
-      errors.push(`${room.id}: boundary is degenerate or self-intersecting`);
+      errors.push(`${at}: boundary is degenerate or self-intersecting`);
       continue;
     }
-    rooms.push({ ...room, rects, boundaryAreaSqFt: area });
+    rooms.push({ ...room, index, rects, boundaryAreaSqFt: area });
   }
   if (!errors.length) {
     // "excluded" areas may overlap anything; all others must be disjoint.
@@ -200,7 +232,9 @@ export function toParserFrame(
       for (let j = i + 1; j < solid.length; j++)
         for (const o of overlaps([solid[i].rects], [solid[j].rects]))
           if (o.area > OVERLAP_TOLERANCE_SQFT)
-            errors.push(`${solid[i].id} overlaps ${solid[j].id}`);
+            errors.push(
+              `rooms[${solid[i].index}] overlaps rooms[${solid[j].index}]`,
+            );
   }
   return errors.length ? { ok: false, errors } : { ok: true, rooms };
 }

@@ -13,7 +13,7 @@ vi.mock("../../../../cad-parser/src/room-grid-shadow", async (original) => ({
 it("reports a wrapper shadow failure and keeps the baseline", () => {
   const { result } = evaluateFixture({
     entry: entry(),
-    dxfText: HOUSE,
+    dxf: Buffer.from(HOUSE),
     annotationText: null,
   });
   expect(result.shadow).toMatchObject({

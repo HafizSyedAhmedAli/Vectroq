@@ -3,8 +3,18 @@
 // tests pin (A) that it is invisible unless asked for, (B) exactly what it records for every
 // parser mode and detection status, (C) that it shares nothing with the parser, and (D) that
 // turning it on changes neither geometry nor metadata.
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIXTURES } from "../eval/fixtures";
@@ -759,6 +769,36 @@ describe("E. capture on versus off: production output is identical", () => {
 });
 
 // ---------------------------------------------------------------- scope
+/** The ONE file outside cad-parser that may request the capture (offline evaluation). */
+const CAPTURE_EXCEPTION =
+  "packages/boq-engine/eval/shadow/__tests__/capture.test.support.ts";
+
+/** Non-test files under apps/ and packages/ (except cad-parser) that use the capture. */
+function captureUses(root: string): string[] {
+  const hits: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      if (["node_modules", ".next", "dist", ".git"].includes(name)) continue;
+      const p = join(dir, name);
+      const rel = relative(root, p).split(sep).join("/");
+      if (statSync(p).isDirectory()) walk(p);
+      else if (
+        /\.(ts|tsx|js|mjs)$/.test(name) &&
+        !/\.test\.(ts|tsx|js|mjs)$/.test(name) &&
+        !rel.startsWith("packages/cad-parser/") &&
+        rel !== CAPTURE_EXCEPTION
+      ) {
+        const t = readFileSync(p, "utf8");
+        if (t.includes("captureShadowInputs") || t.includes("shadowInputs"))
+          hits.push(rel);
+      }
+    }
+  };
+  for (const top of ["apps", "packages"])
+    if (existsSync(join(root, top))) walk(join(root, top));
+  return hits.sort();
+}
+
 describe("F. scope: nothing else was connected", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const root = resolve(here, "..", "..", "..");
@@ -779,26 +819,36 @@ describe("F. scope: nothing else was connected", () => {
   });
 
   it("no production route or app file uses the option or reads the result field", () => {
-    const hits: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        if (["node_modules", ".next", "dist", ".git"].includes(name)) continue;
-        const p = join(dir, name);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (
-          /\.(ts|tsx|js|mjs)$/.test(name) &&
-          !/\.test\./.test(name) &&
-          !p.includes(join("packages", "cad-parser"))
-        ) {
-          const t = readFileSync(p, "utf8");
-          if (t.includes("captureShadowInputs") || t.includes("shadowInputs"))
-            hits.push(p);
-        }
-      }
+    expect(captureUses(root)).toEqual([]);
+  });
+
+  it("permits exactly one evaluation helper, by its full path", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "capture-scope-"));
+    const use = "export const o = { captureShadowInputs: true };";
+    const put = (path: string) => {
+      mkdirSync(dirname(join(tmp, path)), { recursive: true });
+      writeFileSync(join(tmp, path), use);
     };
-    walk(join(root, "apps"));
-    walk(join(root, "packages"));
-    expect(hits).toEqual([]);
+    const eval_ = "packages/boq-engine/eval/shadow/__tests__";
+    const forbidden = [
+      `${eval_}/capture.test.support.tsx`,
+      `${eval_}/other.test.support.ts`,
+      `${eval_}/evaluate.ts`,
+      `${eval_}/nested/capture.test.support.ts`,
+      "packages/boq-engine/src/capture.test.support.ts",
+      "packages/other/eval/shadow/__tests__/capture.test.support.ts",
+      "apps/web/src/page.ts",
+      "apps/web/src/route.test.helper.ts",
+    ];
+    try {
+      put(CAPTURE_EXCEPTION);
+      put("apps/web/src/real.test.ts");
+      forbidden.forEach(put);
+      mkdirSync(join(tmp, "apps"), { recursive: true });
+      expect(captureUses(tmp)).toEqual([...forbidden].sort());
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it("captureModeA / captureModeB are plain functions of plain data (no hidden state)", () => {
