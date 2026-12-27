@@ -4,7 +4,11 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("@/lib/blog/queries", () => ({
   listPublishedPosts: async () => [
     { slug: "first-post", date: "2026-12-09" },
-    { slug: "second-post", date: "2026-12-10" },
+    {
+      slug: "second-post",
+      date: "2026-12-10",
+      modified: "2026-12-12T10:00:00.000Z",
+    },
   ],
 }));
 import sitemap from "./sitemap";
@@ -28,6 +32,11 @@ describe("SEO files", () => {
         /\/(office|api|c|client)\b/.test(u.replace(SITE_URL, "")),
       ),
     ).toBe(false);
+  });
+
+  it("uses the last edit time as lastModified when known", async () => {
+    const e = (await sitemap()).find((x) => x.url.endsWith("/second-post"));
+    expect(e?.lastModified).toEqual(new Date("2026-12-12T10:00:00.000Z"));
   });
 
   it("points robots.txt at the sitemap and blocks private areas", () => {

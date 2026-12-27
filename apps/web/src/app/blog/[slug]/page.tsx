@@ -8,7 +8,12 @@ import { BlogCover } from "@/components/blog/BlogCover";
 import { PostBody } from "@/components/blog/PostBody";
 import { TableOfContents } from "@/components/blog/TableOfContents";
 import { ShareSaveButtons } from "@/components/blog/ShareSaveButtons";
-import { SITE_URL } from "@/lib/site";
+import {
+  DEFAULT_OG_IMAGE,
+  buildPostJsonLd,
+  jsonLdString,
+  metaDescription,
+} from "@/lib/blog/seo";
 import { formatPostDate, getHeadings, getRelatedPosts } from "@/lib/blog/posts";
 import {
   findRedirectSlug,
@@ -33,23 +38,41 @@ export async function generateMetadata({
   if (!post)
     return { title: "Post not found | Vectroq", robots: { index: false } };
   const url = `/blog/${post.slug}`;
+  const description = metaDescription(post.excerpt);
+  const image = post.cover ?? DEFAULT_OG_IMAGE;
   return {
     title: `${post.title} | Vectroq`,
-    description: post.excerpt,
+    description,
+    authors: [{ name: post.author }],
     alternates: { canonical: url },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     openGraph: {
       type: "article",
       url,
       title: post.title,
-      description: post.excerpt,
+      description,
       siteName: "Vectroq",
-      publishedTime: post.date,
-      images: post.cover ? [post.cover] : undefined,
+      locale: "en_US",
+      publishedTime: `${post.date}T09:00:00Z`,
+      modifiedTime: post.modified,
+      authors: [post.author],
+      section: post.category,
+      images: [{ url: image, alt: post.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
-      description: post.excerpt,
+      description,
+      images: [image],
     },
   };
 }
@@ -94,15 +117,7 @@ export default async function BlogPostPage({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Article",
-              headline: post.title,
-              description: post.excerpt,
-              datePublished: post.date,
-              author: { "@type": "Organization", name: "Vectroq" },
-              image: post.cover ? [`${SITE_URL}${post.cover}`] : undefined,
-            }).replace(/</g, "\\u003c"),
+            __html: jsonLdString(buildPostJsonLd(post)),
           }}
         />
         <section className="bg-blueprint bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-[#0a1633] dark:via-[#050b1a] dark:to-[#050b1a]">

@@ -40,6 +40,8 @@ export type BlogPostSummary = {
   featured?: boolean;
   /** Image path under public/, e.g. "/demo.jpg". Used in light and dark mode. */
   cover?: string;
+  /** ISO timestamp of the last edit (used for dateModified and the sitemap). */
+  modified?: string;
 };
 
 export type BlogPost = BlogPostSummary & { body: BlogBlock[] };

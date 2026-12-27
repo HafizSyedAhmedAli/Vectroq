@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: brand.name,
   description: brand.description,
+  openGraph: { siteName: brand.name, type: "website", locale: "en_US" },
+  twitter: { card: "summary_large_image" },
 };
 
 // Dark mode is only allowed on the landing page, the blog, the demo and the auth pages.

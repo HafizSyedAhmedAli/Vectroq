@@ -9,6 +9,13 @@ export const metadata: Metadata = {
   title: "All Blogs | Vectroq",
   description:
     "Explore our latest articles, tips and insights on construction estimation, BOQs and more.",
+  openGraph: {
+    type: "website",
+    url: "/blog/all",
+    siteName: "Vectroq",
+    title: "All Blogs | Vectroq",
+    images: [{ url: "/demo.jpg", alt: "Vectroq" }],
+  },
 };
 
 export const dynamic = "force-dynamic";

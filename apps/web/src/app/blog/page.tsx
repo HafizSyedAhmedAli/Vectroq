@@ -8,12 +8,27 @@ import { BlogEmpty } from "@/components/blog/BlogEmpty";
 import { BlogExplorer } from "@/components/blog/BlogExplorer";
 import { formatPostDate, getFeaturedPost } from "@/lib/blog/posts";
 import { listPublishedPosts } from "@/lib/blog/queries";
+import { absoluteUrl, jsonLdString } from "@/lib/blog/seo";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/blog" },
   title: "Blog | Vectroq",
   description:
     "Practical insights on construction estimating, BOQs, CAD workflows and project planning.",
+  openGraph: {
+    type: "website",
+    url: "/blog",
+    siteName: "Vectroq",
+    title: "Blog | Vectroq",
+    description:
+      "Practical insights on construction estimating, BOQs, CAD workflows and project planning.",
+    images: [{ url: "/demo.jpg", alt: "Vectroq" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Blog | Vectroq",
+    images: ["/demo.jpg"],
+  },
 };
 
 // Posts live in the database, so render on request instead of at build time.
@@ -28,6 +43,28 @@ export default async function BlogPage() {
     <div className="flex min-h-screen flex-col bg-white dark:bg-[#050b1a]">
       <BlogHeader />
       <main className="flex-1">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLdString({
+              "@context": "https://schema.org",
+              "@type": "Blog",
+              name: "Vectroq Blog",
+              url: absoluteUrl("/blog"),
+              publisher: {
+                "@type": "Organization",
+                name: "Vectroq",
+                url: absoluteUrl("/"),
+              },
+              blogPost: posts.map((p) => ({
+                "@type": "BlogPosting",
+                headline: p.title.slice(0, 110),
+                url: absoluteUrl(`/blog/${p.slug}`),
+                datePublished: `${p.date}T09:00:00Z`,
+              })),
+            }),
+          }}
+        />
         <section className="bg-blueprint bg-gradient-to-b from-blue-50/70 via-white to-white dark:from-[#0a1633] dark:via-[#050b1a] dark:to-[#050b1a]">
           <div className="mx-auto max-w-6xl px-4 pb-10 pt-14">
             <span className="inline-block rounded-full bg-blue-100/80 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-brand dark:bg-blue-500/10 dark:text-blue-300 dark:ring-1 dark:ring-blue-400/20">

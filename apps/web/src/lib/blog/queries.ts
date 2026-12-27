@@ -20,6 +20,7 @@ type Row = {
   author: string;
   coverUrl: string | null;
   featured: boolean;
+  updatedAt?: Date;
 };
 
 export function rowToSummary(r: Row): BlogPostSummary {
@@ -33,6 +34,7 @@ export function rowToSummary(r: Row): BlogPostSummary {
     author: r.author,
     featured: r.featured,
     cover: r.coverUrl ?? undefined,
+    modified: r.updatedAt?.toISOString(),
   };
 }
 
@@ -46,6 +48,7 @@ const summarySelect = {
   author: true,
   coverUrl: true,
   featured: true,
+  updatedAt: true,
 } as const;
 
 /** All published posts, newest first. The (large) body is not loaded. */
